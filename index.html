@@ -1,314 +1,210 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#ffffff">
-<title>عيادتي | نظام إدارة العيادة</title>
+<title>عيادتي | إدارة العيادة</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
-:root{
---primary:#168b80;--primary-light:#e8f5f2;--bg:#f5f7f8;
---white:#fff;--text:#263b40;--muted:#829195;
---border:#e9eeee;--sidebar:250px;--radius:14px;
-}
+:root{--p:#168b80;--pl:#e8f5f2;--bg:#f5f7f8;--text:#263b40;--muted:#829195;--border:#e9eeee}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-button,input,select,textarea{font-family:inherit}
+body{font-family:Tajawal,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
 button{cursor:pointer}
-.app{display:flex;min-height:100vh}
-.sidebar{width:var(--sidebar);background:white;border-left:1px solid var(--border);position:fixed;right:0;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;transition:.25s}
+.app{min-height:100vh;display:flex}
+.sidebar{width:250px;position:fixed;right:0;top:0;bottom:0;background:white;border-left:1px solid var(--border);z-index:20;display:flex;flex-direction:column}
 .brand{height:85px;display:flex;align-items:center;gap:12px;padding:20px;border-bottom:1px solid var(--border)}
-.brand-icon{width:43px;height:43px;border-radius:13px;background:var(--primary);color:white;display:grid;place-items:center;font-size:24px;font-weight:800}
-.brand h2{font-size:21px;font-weight:800}
-.brand p{font-size:11px;color:var(--muted);margin-top:2px}
-.nav-title{padding:22px 20px 10px;color:var(--muted);font-size:12px;font-weight:700}
-.nav{padding:0 12px;overflow-y:auto}
-.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:5px;border-radius:10px;color:#647579;font-size:14px;font-weight:600;text-decoration:none;transition:.2s}
-.nav-item:hover,.nav-item.active{background:var(--primary-light);color:var(--primary)}
+.brand-icon{width:43px;height:43px;border-radius:13px;background:var(--p);color:white;display:grid;place-items:center;font-size:24px;font-weight:bold}
+.brand h2{font-size:21px}.brand p{font-size:11px;color:var(--muted)}
+.nav-title{padding:18px 20px 9px;color:var(--muted);font-size:12px;font-weight:bold}
+.nav{padding:0 12px;overflow:auto}
+.nav-item{display:flex;gap:12px;align-items:center;padding:12px 14px;margin-bottom:5px;border-radius:10px;color:#647579;text-decoration:none;font-size:14px;font-weight:bold}
+.nav-item.active,.nav-item:hover{background:var(--pl);color:var(--p)}
 .nav-icon{width:23px;text-align:center;font-size:18px}
 .sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
-.profile{display:flex;align-items:center;gap:10px}
-.avatar{width:38px;height:38px;background:#e7f1ef;color:var(--primary);border-radius:50%;display:grid;place-items:center;font-weight:800}
-.profile strong{font-size:13px}
-.profile small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
-.main{width:calc(100% - var(--sidebar));margin-right:var(--sidebar);min-height:100vh}
-.topbar{height:75px;background:white;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:10}
-.top-right,.top-left{display:flex;align-items:center;gap:15px}
-.menu-btn{display:none;border:0;background:none;font-size:24px;color:var(--text)}
-.page-title{font-size:18px;font-weight:800}
-.connection{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--primary);background:var(--primary-light);padding:8px 12px;border-radius:20px}
-.connection.offline{background:#fff3e8;color:#c47b29}
-.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
-.date{font-size:12px;color:var(--muted)}
-.content{padding:28px;max-width:1500px;margin:auto}
-.welcome{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:15px}
-.welcome h1{font-size:25px;font-weight:800;margin-bottom:7px}
-.welcome p{color:var(--muted);font-size:14px}
-.primary-btn{background:var(--primary);color:white;border:0;padding:12px 19px;border-radius:10px;font-size:13px;font-weight:700}
-.primary-btn:hover{background:#10776e}
-.secondary-btn{background:white;color:var(--primary);border:1px solid var(--primary);padding:10px 15px;border-radius:9px;font-weight:700}
-.danger-btn{background:#fff1f0;color:#bd5148;border:1px solid #f2d2cf;padding:9px 13px;border-radius:9px;font-weight:700}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:25px}
-.stat-card{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:20px;min-height:125px}
-.stat-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
-.stat-icon{width:39px;height:39px;border-radius:11px;display:grid;place-items:center;font-size:19px}
-.green{background:#e6f5f0}.blue{background:#eaf1fa}.orange{background:#fff2e5}.purple{background:#f0ecfa}
-.stat-label{font-size:12px;color:var(--muted)}
-.stat-number{font-size:27px;font-weight:800}
-.stat-note{font-size:11px;color:var(--muted);margin-top:5px}
-.dashboard-grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px}
-.panel{background:white;border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
-.panel-header{padding:19px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
-.panel-header h3{font-size:16px;font-weight:800}
-.panel-header span{font-size:12px;color:var(--muted)}
-.quick-actions{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:11px}
-.action{border:1px solid var(--border);background:white;padding:15px 10px;border-radius:11px;text-align:center;color:var(--text)}
-.action:hover{border-color:var(--primary);background:var(--primary-light)}
-.action-icon{font-size:22px;display:block;margin-bottom:8px}
-.action span:last-child{font-size:12px;font-weight:700}
-.notice{margin:0 18px 18px;background:#f4f8f7;border-radius:10px;padding:13px;font-size:12px;color:#647579;line-height:1.8}
-.footer-note{text-align:center;color:var(--muted);font-size:11px;padding:25px 0 5px}
-.overlay{display:none;position:fixed;inset:0;background:#0005;z-index:15}
+.profile{display:flex;gap:10px;align-items:center}
+.avatar{width:38px;height:38px;background:#e7f1ef;color:var(--p);border-radius:50%;display:grid;place-items:center}
+.profile small{display:block;color:var(--muted);font-size:11px}
+.main{width:calc(100% - 250px);margin-right:250px;min-height:100vh}
+.topbar{height:70px;background:white;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;padding:0 25px;position:sticky;top:0;z-index:10}
+.page-title{font-weight:bold;font-size:18px}
+.connection{font-size:12px;color:var(--p);background:var(--pl);padding:8px 12px;border-radius:20px}
+.connection.offline{color:#c47b29;background:#fff2e5}
+.content{padding:25px;max-width:1450px;margin:auto}
 .page{display:none}.page.active{display:block}
-.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
-.search-box{flex:1;min-width:190px;position:relative}
-.search-box input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:white;font-size:14px;outline:none}
-.search-box input:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--primary)}
-.table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:550px}
-th,td{text-align:right;padding:14px 16px;border-bottom:1px solid #f0f2f2;font-size:13px}
-th{color:var(--muted);font-weight:600;background:#fcfdfd}
-td{font-weight:600}
-.patient-name{display:flex;align-items:center;gap:9px}
-.patient-avatar{width:34px;height:34px;border-radius:50%;background:#edf3f3;display:grid;place-items:center;color:var(--primary)}
-.table-action{border:0;background:var(--primary-light);color:var(--primary);padding:7px 10px;border-radius:7px;font-weight:700}
-.empty{text-align:center;padding:35px;color:var(--muted);font-size:14px}
-.form-panel{background:white;border:1px solid var(--border);border-radius:var(--radius);padding:22px}
-.form-title{font-size:16px;font-weight:800;margin-bottom:18px}
-.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px}
-.field{display:flex;flex-direction:column;gap:7px}
+.welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
+.welcome h1{font-size:24px;margin-bottom:7px}.welcome p{color:var(--muted);font-size:13px}
+.primary{background:var(--p);color:white;border:0;padding:11px 17px;border-radius:9px;font-weight:bold}
+.secondary{background:white;border:1px solid var(--border);padding:9px 13px;border-radius:9px;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat,.panel,.form-panel{background:white;border:1px solid var(--border);border-radius:13px}
+.stat{padding:18px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:12px}
+.dashboard{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.panel{overflow:hidden}.panel-head{padding:17px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.panel-head h3{font-size:15px}.panel-head span{font-size:12px;color:var(--muted)}
+.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{text-align:right;padding:13px 15px;border-bottom:1px solid #f0f2f2;font-size:12px}
+th{color:var(--muted);background:#fcfdfd}
+.actions{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.action{padding:15px 8px;background:white;border:1px solid var(--border);border-radius:10px}
+.notice{margin:0 16px 16px;padding:13px;background:#f4f8f7;border-radius:9px;font-size:12px;line-height:1.8;color:#647579}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.search{flex:1;min-width:180px;padding:12px;border:1px solid var(--border);border-radius:9px}
+.form-panel{padding:18px;margin-bottom:16px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:15px}
+.field{display:flex;flex-direction:column;gap:6px}
 .field.full{grid-column:1/-1}
-.field label{font-size:13px;font-weight:700;color:#56696d}
-.field input,.field select,.field textarea{width:100%;border:1px solid var(--border);border-radius:9px;padding:11px 12px;font-size:14px;background:white;outline:none;color:var(--text)}
-.field textarea{min-height:85px;resize:vertical}
-.required{color:#c65c52}
-.form-actions{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
-.notice-box{background:#fff8e9;border:1px solid #f3e5c4;color:#826a37;padding:12px;border-radius:9px;font-size:12px;line-height:1.8;margin-bottom:18px}
-.detail-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:18px}
-.detail-item{background:#f8faf9;padding:13px;border-radius:9px;min-height:65px}
-.detail-item small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}
-.detail-item strong{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
-.detail-actions{padding:0 18px 18px;display:flex;gap:9px;flex-wrap:wrap}
-.section-heading{font-size:14px;font-weight:800;padding:15px 18px 0}
-.toast{position:fixed;bottom:20px;left:20px;background:#263b40;color:white;padding:13px 18px;border-radius:10px;z-index:50;display:none;font-size:13px;box-shadow:0 5px 20px #0002;max-width:90%}
-@media(max-width:1050px){.stats{grid-template-columns:repeat(2,1fr)}.dashboard-grid{grid-template-columns:1fr}}
+.field label{font-size:12px;font-weight:bold}
+.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;background:white}
+.field textarea{min-height:75px}
+.form-actions{display:flex;gap:9px;margin-top:16px}
+.empty{text-align:center;padding:30px;color:var(--muted)}
+.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:15px}
+.detail{background:#f7faf9;padding:12px;border-radius:8px;overflow-wrap:anywhere}
+.detail small{display:block;color:var(--muted);margin-bottom:5px}
+.detail strong{font-size:13px;white-space:pre-wrap}
+.footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
+.overlay{display:none;position:fixed;inset:0;background:#0005;z-index:15}
+@media(max-width:1000px){.stats{grid-template-columns:1fr 1fr}.dashboard{grid-template-columns:1fr}}
 @media(max-width:700px){
-.sidebar{transform:translateX(100%)}.sidebar.open{transform:translateX(0)}
-.overlay.show{display:block}.main{width:100%;margin-right:0}
-.topbar{height:65px;padding:0 15px}.menu-btn{display:block}
-.date{display:none}.content{padding:20px 14px}
-.welcome{align-items:flex-start;flex-direction:column}.welcome h1{font-size:22px}
-.stats{gap:10px}.stat-card{padding:14px;min-height:110px}
-.stat-number{font-size:23px}.stat-label{font-size:11px}
-.connection{font-size:10px;padding:7px 9px}.page-title{font-size:15px}
-.form-grid,.detail-grid{grid-template-columns:1fr}
+.sidebar{transform:translateX(100%);transition:.2s}
+.sidebar.open{transform:translateX(0)}
+.overlay.show{display:block}
+.main{width:100%;margin:0}
+.topbar{height:62px;padding:0 14px}
+.menu{display:block!important}
+.content{padding:17px 12px}
+.welcome{align-items:flex-start;flex-direction:column}
+.stats{gap:9px}
+.stat{padding:13px}
+.stat strong{font-size:22px}
 }
-@media(max-width:360px){.stats{grid-template-columns:1fr}}
+@media(max-width:420px){.form-grid,.details{grid-template-columns:1fr}}
+.menu{display:none;border:0;background:none;font-size:23px}
 </style>
 </head>
 <body>
 <div class="app">
 <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
 <aside class="sidebar" id="sidebar">
-  <div class="brand">
-    <div class="brand-icon">ع</div>
-    <div><h2>عيادتي</h2><p>نظام إدارة العيادة الطبية</p></div>
-  </div>
-  <div class="nav-title">القائمة الرئيسية</div>
-  <nav class="nav">
-    <a href="#" class="nav-item active" data-page="dashboard"><span class="nav-icon">⌂</span>لوحة القيادة</a>
-    <a href="#" class="nav-item" data-page="patients"><span class="nav-icon">♙</span>ملفات المرضى</a>
-    <a href="#" class="nav-item" data-page="reception"><span class="nav-icon">▦</span>استقبال المرضى</a>
-    <a href="#" class="nav-item" data-page="appointments"><span class="nav-icon">▣</span>المواعيد</a>
-    <div class="nav-title">الخدمات الطبية</div>
-    <a href="#" class="nav-item" data-page="visits"><span class="nav-icon">✚</span>الزيارات الطبية</a>
-    <a href="#" class="nav-item" data-page="prescriptions"><span class="nav-icon">▤</span>الوصفات الطبية</a>
-    <a href="#" class="nav-item" data-page="tests"><span class="nav-icon">⚕</span>التحاليل والنتائج</a>
-    <div class="nav-title">الإدارة</div>
-    <a href="#" class="nav-item" data-page="accounts"><span class="nav-icon">◈</span>الحسابات والإيرادات</a>
-    <a href="#" class="nav-item" data-page="expenses"><span class="nav-icon">▧</span>المصروفات</a>
-    <a href="#" class="nav-item" data-page="reports"><span class="nav-icon">▥</span>التقارير</a>
-    <a href="#" class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>الإعدادات</a>
-  </nav>
-  <div class="sidebar-footer">
-    <div class="profile"><div class="avatar">ط</div><div><strong>مستخدم تجريبي</strong><small>نسخة أولية محلية</small></div></div>
-  </div>
+<div class="brand"><div class="brand-icon">ع</div><div><h2>عيادتي</h2><p>نظام إدارة العيادة الطبية</p></div></div>
+<div class="nav-title">القائمة الرئيسية</div>
+<nav class="nav">
+<a href="#" class="nav-item active" data-page="dashboard">⌂ لوحة القيادة</a>
+<a href="#" class="nav-item" data-page="patients">♙ ملفات المرضى</a>
+<a href="#" class="nav-item" data-page="reception">▦ استقبال المرضى</a>
+<a href="#" class="nav-item" data-page="appointments">▣ المواعيد</a>
+<div class="nav-title">الخدمات الطبية</div>
+<a href="#" class="nav-item" data-page="visits">✚ الزيارات الطبية</a>
+<a href="#" class="nav-item" data-page="prescriptions">▤ الوصفات الطبية</a>
+<a href="#" class="nav-item" data-page="labs">⚕ التحاليل والنتائج</a>
+<div class="nav-title">الإدارة</div>
+<a href="#" class="nav-item" data-page="accounts">◈ الحسابات والإيرادات</a>
+<a href="#" class="nav-item" data-page="expenses">▧ المصروفات</a>
+<a href="#" class="nav-item" data-page="reports">▥ التقارير</a>
+<a href="#" class="nav-item" data-page="settings">⚙ الإعدادات</a>
+</nav>
+<div class="sidebar-footer"><div class="profile"><div class="avatar">ط</div><div><strong>مستخدم تجريبي</strong><small>نسخة أولية محلية</small></div></div></div>
 </aside>
-
 <main class="main">
 <header class="topbar">
-  <div class="top-right"><button class="menu-btn" onclick="toggleMenu()">☰</button><div class="page-title" id="pageTitle">لوحة القيادة</div></div>
-  <div class="top-left"><div class="date" id="currentDate"></div><div class="connection" id="connection"><span class="dot"></span><span id="connectionText">متصل بالإنترنت</span></div></div>
+<div><button class="menu" onclick="toggleMenu()">☰</button><span class="page-title" id="pageTitle">لوحة القيادة</span></div>
+<div class="connection" id="connection">متصل بالإنترنت</div>
 </header>
-
 <section class="content">
-<!-- لوحة القيادة -->
+
 <div class="page active" id="page-dashboard">
-  <div class="welcome">
-    <div><h1>مرحباً بك في عيادتي 👋</h1><p>إدارة عيادتك ومتابعة أعمالك من مكان واحد.</p></div>
-    <button class="primary-btn" onclick="showPage('patients');newPatient()">+ تسجيل مريض جديد</button>
-  </div>
-  <div class="stats">
-    <div class="stat-card"><div class="stat-head"><span class="stat-label">إجمالي ملفات المرضى</span><div class="stat-icon green">♙</div></div><div class="stat-number" id="totalPatients">0</div><div class="stat-note">عدد الملفات المحفوظة على هذا الجهاز</div></div>
-    <div class="stat-card"><div class="stat-head"><span class="stat-label">مرضى اليوم</span><div class="stat-icon orange">◷</div></div><div class="stat-number">0</div><div class="stat-note">سيتم تفعيلها مع الاستقبال</div></div>
-    <div class="stat-card"><div class="stat-head"><span class="stat-label">مواعيد قادمة</span><div class="stat-icon blue">▣</div></div><div class="stat-number">0</div><div class="stat-note">سيتم تفعيلها لاحقاً</div></div>
-    <div class="stat-card"><div class="stat-head"><span class="stat-label">المقبوضات</span><div class="stat-icon purple">◈</div></div><div class="stat-number">—</div><div class="stat-note">لم يتم ربط الحسابات بعد</div></div>
-  </div>
-  <div class="dashboard-grid">
-    <section class="panel">
-      <div class="panel-header"><h3>أحدث ملفات المرضى</h3><span>من هذا الجهاز</span></div>
-      <div class="table-wrap"><table><thead><tr><th>المريض</th><th>الرقم الطبي</th><th>الهاتف</th></tr></thead><tbody id="recentPatients"></tbody></table></div>
-    </section>
-    <section class="panel">
-      <div class="panel-header"><h3>الوصول السريع</h3><span>الإجراءات</span></div>
-      <div class="quick-actions">
-        <button class="action" onclick="showPage('patients');newPatient()"><span class="action-icon">♙</span><span>ملف مريض جديد</span></button>
-        <button class="action" onclick="showPage('patients')"><span class="action-icon">⌕</span><span>البحث عن مريض</span></button>
-        <button class="action" onclick="showPage('appointments')"><span class="action-icon">▣</span><span>حجز موعد</span></button>
-        <button class="action" onclick="showPage('visits')"><span class="action-icon">✚</span><span>زيارة طبية</span></button>
-      </div>
-      <div class="notice"><strong>تنبيه:</strong> هذه نسخة تطوير أولية. التخزين محلي على المتصفح فقط، ولا يوجد تسجيل دخول أو مزامنة أو حماية طبية مكتملة. لا تدخل بيانات مرضى حقيقية.</div>
-    </section>
-  </div>
+<div class="welcome"><div><h1>مرحباً بك في عيادتي 👋</h1><p>إدارة العيادة ومتابعة العمل من مكان واحد.</p></div><button class="primary" onclick="openForm()">+ تسجيل مريض جديد</button></div>
+<div class="stats">
+<div class="stat"><small>إجمالي المرضى</small><strong id="totalPatients">0</strong></div>
+<div class="stat"><small>بانتظار الطبيب</small><strong>—</strong></div>
+<div class="stat"><small>مواعيد قادمة</small><strong>—</strong></div>
+<div class="stat"><small>مقبوضات اليوم</small><strong>—</strong></div>
+</div>
+<div class="dashboard">
+<section class="panel"><div class="panel-head"><h3>آخر ملفات المرضى</h3><span>الأحدث</span></div>
+<div class="table-wrap"><table><thead><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr></thead><tbody id="recent"><tr><td colspan="3" class="empty">لا توجد ملفات بعد</td></tr></tbody></table></div></section>
+<section class="panel"><div class="panel-head"><h3>الوصول السريع</h3></div><div class="actions">
+<button class="action" onclick="openForm()">♙ إضافة مريض</button>
+<button class="action" onclick="showPage('patients')">▤ ملفات المرضى</button>
+<button class="action" onclick="showPage('appointments')">▣ المواعيد</button>
+<button class="action" onclick="showPage('visits')">✚ زيارة طبية</button>
+</div><div class="notice">نسخة تجريبية: الحفظ محلي على هذا الجهاز فقط. لا توجد مزامنة أو حماية حسابات حالياً. لا تدخل بيانات مرضى حقيقية.</div></section>
+</div>
 </div>
 
-<!-- ملفات المرضى -->
 <div class="page" id="page-patients">
-  <div class="welcome">
-    <div><h1>ملفات المرضى</h1><p>إنشاء الملفات الطبية والبحث عنها ومراجعة بياناتها.</p></div>
-    <button class="primary-btn" onclick="newPatient()">+ إضافة مريض</button>
-  </div>
-  <div id="patientListView">
-    <div class="toolbar">
-      <div class="search-box"><input id="patientSearch" type="search" placeholder="ابحث بالاسم أو الرقم الطبي أو الهاتف..." oninput="renderPatients()"></div>
-      <button class="secondary-btn" onclick="exportPatients()">تصدير نسخة احتياطية</button>
-    </div>
-    <section class="panel">
-      <div class="panel-header"><h3>سجل المرضى</h3><span id="patientCount">0 ملف</span></div>
-      <div class="table-wrap"><table><thead><tr><th>الرقم الطبي</th><th>اسم المريض</th><th>الجنس</th><th>الهاتف</th><th>الإجراء</th></tr></thead><tbody id="patientsTable"></tbody></table></div>
-    </section>
-  </div>
-
-  <div id="patientFormView" style="display:none">
-    <div class="form-panel">
-      <div class="form-title" id="patientFormTitle">تسجيل مريض جديد</div>
-      <div class="notice-box">الحقول التي تحمل علامة * مطلوبة. تأكد من صحة البيانات قبل الحفظ. تجنب استخدام بيانات حقيقية في هذه النسخة التجريبية.</div>
-      <form id="patientForm">
-        <input type="hidden" id="editPatientId">
-        <div class="form-grid">
-          <div class="field"><label>اسم المريض الكامل <span class="required">*</span></label><input id="pName" required maxlength="120" placeholder="الاسم الثلاثي أو الكامل"></div>
-          <div class="field"><label>تاريخ الميلاد</label><input id="pBirth" type="date"></div>
-          <div class="field"><label>الجنس <span class="required">*</span></label><select id="pGender" required><option value="">اختر الجنس</option><option>ذكر</option><option>أنثى</option></select></div>
-          <div class="field"><label>رقم الهاتف</label><input id="pPhone" type="tel" maxlength="25" placeholder="رقم الهاتف"></div>
-          <div class="field full"><label>العنوان</label><input id="pAddress" maxlength="250" placeholder="المدينة أو المنطقة والعنوان"></div>
-          <div class="field full"><label>الأمراض المزمنة</label><textarea id="pChronic" maxlength="2000" placeholder="مثلاً: السكري، ارتفاع ضغط الدم..."></textarea></div>
-          <div class="field full"><label>الحساسية</label><textarea id="pAllergies" maxlength="2000" placeholder="الأدوية أو المواد التي يعاني المريض من حساسية تجاهها"></textarea></div>
-          <div class="field full"><label>الأدوية المستمرة</label><textarea id="pMedicines" maxlength="2000" placeholder="الأدوية التي يستخدمها المريض باستمرار"></textarea></div>
-          <div class="field full"><label>العمليات الجراحية السابقة</label><textarea id="pSurgeries" maxlength="2000" placeholder="العمليات السابقة وتواريخها إن وجدت"></textarea></div>
-          <div class="field full"><label>ملاحظات طبية عامة</label><textarea id="pNotes" maxlength="3000" placeholder="معلومات إضافية مهمة عن المريض"></textarea></div>
-        </div>
-        <div class="form-actions"><button class="primary-btn" type="submit">حفظ ملف المريض</button><button class="secondary-btn" type="button" onclick="cancelPatientForm()">إلغاء</button></div>
-      </form>
-    </div>
-  </div>
-
-  <div id="patientDetailView" style="display:none">
-    <section class="panel">
-      <div class="panel-header"><h3>الملف الطبي للمريض</h3><span id="detailNumber"></span></div>
-      <div class="detail-grid" id="patientDetails"></div>
-      <div class="detail-actions"><button class="primary-btn" onclick="editCurrentPatient()">تعديل البيانات</button><button class="secondary-btn" onclick="backToPatientList()">العودة إلى القائمة</button></div>
-    </section>
-  </div>
+<div class="welcome"><div><h1>ملفات المرضى</h1><p>إضافة الملفات والبحث والتعديل وعرض التفاصيل.</p></div><button class="primary" onclick="openForm()">+ إضافة مريض</button></div>
+<div class="form-panel" id="formPanel" hidden>
+<h3 id="formTitle">إضافة مريض جديد</h3>
+<form id="patientForm">
+<input type="hidden" id="editId">
+<div class="form-grid">
+<div class="field"><label>اسم المريض *</label><input id="name" required maxlength="100"></div>
+<div class="field"><label>تاريخ الميلاد</label><input id="birth" type="date"></div>
+<div class="field"><label>الجنس</label><select id="gender"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></div>
+<div class="field"><label>الهاتف</label><input id="phone" type="tel"></div>
+<div class="field full"><label>العنوان</label><input id="address"></div>
+<div class="field"><label>الأمراض المزمنة</label><textarea id="chronic"></textarea></div>
+<div class="field"><label>الحساسية</label><textarea id="allergies"></textarea></div>
+<div class="field"><label>الأدوية المستمرة</label><textarea id="meds"></textarea></div>
+<div class="field"><label>العمليات السابقة</label><textarea id="surgeries"></textarea></div>
+<div class="field full"><label>ملاحظات</label><textarea id="notes"></textarea></div>
+</div>
+<div class="form-actions"><button class="primary" type="submit">حفظ الملف</button><button class="secondary" type="button" onclick="closeForm()">إلغاء</button></div>
+</form>
+</div>
+<div class="toolbar">
+<input class="search" id="search" placeholder="ابحث بالاسم أو الرقم الطبي أو الهاتف">
+<button class="secondary" onclick="exportBackup()">تصدير نسخة احتياطية</button>
+<button class="secondary" onclick="document.getElementById('importFile').click()">استيراد نسخة</button>
+<input id="importFile" type="file" accept=".json" hidden>
+</div>
+<section class="panel"><div class="panel-head"><h3>قائمة المرضى</h3><span id="count">0 مريض</span></div>
+<div class="table-wrap"><table><thead><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th><th>الجنس</th><th>الإجراءات</th></tr></thead><tbody id="patientRows"><tr><td colspan="5" class="empty">لا توجد ملفات مرضى</td></tr></tbody></table></div></section>
+<div class="form-panel" id="detailsPanel" hidden><div class="panel-head"><h3>تفاصيل المريض</h3><button class="secondary" onclick="document.getElementById('detailsPanel').hidden=true">إغلاق</button></div><div class="details" id="details"></div></div>
 </div>
 
-<!-- أقسام قيد التطوير -->
-<div class="page" id="page-placeholder">
-  <div class="welcome"><div><h1 id="placeholderTitle">القسم</h1><p>هذا القسم ضمن خطة تطوير عيادتي.</p></div></div>
-  <section class="panel"><div class="empty">هذا القسم لم يتم تفعيله بعد. سنضيف وظائفه تدريجياً بعد اختبار ملفات المرضى.</div></section>
-</div>
-<div class="footer-note">عيادتي © 2026 — نظام إدارة العيادة الطبية</div>
+<div class="page" id="page-reception"><div class="welcome"><h1>استقبال المرضى</h1></div><div class="panel empty">قسم الاستقبال قيد التطوير.</div></div>
+<div class="page" id="page-appointments"><div class="welcome"><h1>المواعيد</h1></div><div class="panel empty">قسم المواعيد قيد التطوير.</div></div>
+<div class="page" id="page-visits"><div class="welcome"><h1>الزيارات الطبية</h1></div><div class="panel empty">قسم الزيارات قيد التطوير.</div></div>
+<div class="page" id="page-prescriptions"><div class="welcome"><h1>الوصفات الطبية</h1></div><div class="panel empty">قسم الوصفات قيد التطوير.</div></div>
+<div class="page" id="page-labs"><div class="welcome"><h1>التحاليل والنتائج</h1></div><div class="panel empty">قسم التحاليل قيد التطوير.</div></div>
+<div class="page" id="page-accounts"><div class="welcome"><h1>الحسابات والإيرادات</h1></div><div class="panel empty">قسم الحسابات قيد التطوير.</div></div>
+<div class="page" id="page-expenses"><div class="welcome"><h1>المصروفات</h1></div><div class="panel empty">قسم المصروفات قيد التطوير.</div></div>
+<div class="page" id="page-reports"><div class="welcome"><h1>التقارير</h1></div><div class="panel empty">قسم التقارير قيد التطوير.</div></div>
+<div class="page" id="page-settings"><div class="welcome"><h1>الإعدادات</h1></div><div class="panel empty">قسم الإعدادات قيد التطوير.</div></div>
+<div class="footer">عيادتي © 2026 — نسخة تجريبية</div>
 </section>
 </main>
 </div>
-<div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = "ayadati_patients_v1";
-let patients = [];
-let currentPatientId = null;
-
-const pageNames = {
-dashboard:"لوحة القيادة",patients:"ملفات المرضى",reception:"استقبال المرضى",
-appointments:"المواعيد",visits:"الزيارات الطبية",prescriptions:"الوصفات الطبية",
-tests:"التحاليل والنتائج",accounts:"الحسابات والإيرادات",
-expenses:"المصروفات",reports:"التقارير",settings:"الإعدادات"
-};
-
-function loadPatients(){
-  try{
-    const saved=localStorage.getItem(STORAGE_KEY);
-    patients=saved?JSON.parse(saved):[];
-    if(!Array.isArray(patients))patients=[];
-  }catch(e){
-    patients=[];
-    notify("تعذر قراءة البيانات المحلية. لا تمسح بيانات المتصفح.");
-  }
-}
-function savePatients(){
-  try{
-    localStorage.setItem(STORAGE_KEY,JSON.stringify(patients));
-    return true;
-  }catch(e){
-    notify("تعذر الحفظ. قد تكون مساحة التخزين ممتلئة.");
-    return false;
-  }
-}
-function notify(message){
-  const el=document.getElementById("toast");
-  el.textContent=message;
-  el.style.display="block";
-  clearTimeout(window.toastTimer);
-  window.toastTimer=setTimeout(()=>el.style.display="none",3200);
-}
-function toggleMenu(){
-  document.getElementById("sidebar").classList.toggle("open");
-  document.getElementById("overlay").classList.toggle("show");
-}
-function showPage(name){
-  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(a=>a.classList.remove("active"));
-  const target=document.getElementById("page-"+name);
-  if(name==="patients"){
-    document.getElementById("patientListView").style.display="block";
-    document.getElementById("patientFormView").style.display="none";
-    document.getElementById("patientDetailView").style.display="none";
-    renderPatients();
-  }
-  if(target)target.classList.add("active");
-  else{
-    document.getElementById("page-placeholder").classList.add("active");
-    document.getElementById("placeholderTitle").textContent=pageNames[name]||"القسم";
-  }
-  const link=document.querySelector('.nav-item[data-page="'+name+'"]');
-  if(link)link.classList.add("active");
-  document.getElementById("pageTitle").textContent=pageNames[name]||"عيادتي";
-  if(window.innerWidth<=700){
-    document.getElementById("sidebar").classList.remove("open");
-    document.getElementById("overlay").classList.remove("show");
-  }
-  if(name==="dashboard")updateDashboard();
-}
-document.querySelectorAll(".nav-item").forEach(link=>{
-  li
+'use strict';
+const KEY='ayadati_patients_v1';
+let patients=[];
+const titles={dashboard:'لوحة القيادة',patients:'ملفات المرضى',reception:'استقبال المرضى',appointments:'المواعيد',visits:'الزيارات الطبية',prescriptions:'الوصفات الطبية',labs:'التحاليل والنتائج',accounts:'الحسابات والإيرادات',expenses:'المصروفات',reports:'التقارير',settings:'الإعدادات'};
+const $=id=>document.getElementById(id);
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));}
+function showPage(n){if(!titles[n])return;document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+n).classList.add('active');document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===n));$('pageTitle').textContent=titles[n];closeMenu();if(n==='patients')render();}
+document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showPage(a.dataset.page)}));
+function toggleMenu(){$('sidebar').classList.toggle('open');$('overlay').classList.toggle('show');}
+function closeMenu(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
+function openForm(id){showPage('patients');$('patientForm').reset();$('editId').value='';$('formTitle').textContent='إضافة مريض جديد';if(id){let p=patients.find(x=>x.id===id);if(!p)return;$('editId').value=id;$('formTitle').textContent='تعديل بيانات المريض';['name','birth','gender','phone','address','chronic','allergies','meds','surgeries','notes'].forEach(k=>$(k).value=p[k]||'');}$('formPanel').hidden=false;$('detailsPanel').hidden=true;$('formPanel').scrollIntoView({behavior:'smooth'});}
+function closeForm(){$('formPanel').hidden=true;$('patientForm').reset();}
+function makeNumber(){let n;do{n='AY-'+new Date().getFullYear()+'-'+Math.floor(100000+Math.random()*900000);}while(patients.some(p=>p.medicalNo===n));return n;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(patients));return true;}catch(e){alert('تعذر الحفظ على هذا الجهاز.');return false;}}
+$('patientForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value;let name=$('name').value.trim();if(!name){alert('أدخل اسم المريض.');return;}let phone=$('phone').value.trim();let birth=$('birth').value;let dup=patients.find(p=>p.id!==id&&((phone&&p.phone===phone)||(p.name.toLowerCase()===name.toLowerCase()&&p.birth===birth)));if(dup&&!confirm('يوجد ملف مشابه: '+dup.medicalNo+'. هل تريد المتابعة؟'))return;let old=patients.find(p=>p.id===id);let p={id:id||'p_'+Date.now(),medicalNo:old?old.medicalNo:makeNumber(),name,birth,gender:$('gender').value,phone,address:$('address').value.trim(),chronic:$('chronic').value.trim(),allergies:$('allergies').value.trim(),meds:$('meds').value.trim(),surgeries:$('surgeries').value.trim(),notes:$('notes').value.trim(),createdAt:old?old.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};if(old)patients=patients.map(x=>x.id===id?p:x);else patients.unshift(p);if(save()){closeForm();render();alert(old?'تم تحديث الملف على هذا الجهاز.':'تم حفظ الملف على هذا الجهاز.');}});
+function render(){let q=$('search').value.trim().toLowerCase();let rows=patients.filter(p=>[p.name,p.medicalNo,p.phone].some(v=>String(v||'').toLowerCase().includes(q)));$('count').textContent=patients.length+' مريض';$('totalPatients').textContent=patients.length;$('patientRows').innerHTML=rows.length?rows.map(p=>`<tr><td>${escapeHTML(p.medicalNo)}</td><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.phone||'—')}</td><td>${escapeHTML(p.gender||'—')}</td><td><button class="secondary" onclick="viewPatient('${p.id}')">عرض</button> <button class="secondary" onclick="openForm('${p.id}')">تعديل</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>';$('recent').innerHTML=patients.slice(0,5).map(p=>`<tr><td>${escapeHTML(p.medicalNo)}</td><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.phone||'—')}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">لا توجد ملفات بعد</td></tr>';}
+$('search').addEventListener('input',render);
+function viewPatient(id){let p=patients.find(x=>x.id===id);if(!p)return;let fields={ 'الرقم الطبي':p.medicalNo,'الاسم':p.name,'تاريخ الميلاد':p.birth,'الجنس':p.gender,'الهاتف':p.phone,'العنوان':p.address,'الأمراض المزمنة':p.chronic,'الحساسية':p.allergies,'الأدوية المستمرة':p.meds,'العمليات السابقة':p.surgeries,'ملاحظات':p.notes};$('details').innerHTML=Object.entries(fields).map(([k,v])=>`<div class="detail"><small>${k}</small><strong>${escapeHTML(v||'—')}</strong></div>`).join('');$('detailsPanel').hidden=false;$('formPanel').hidden=true;$('detailsPanel').scrollIntoView({behavior:'smooth'});}
+function exportBackup(){let blob=new Blob([JSON.stringify({app:'Ayadati',patients},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='ayadati-backup.json';a.click();URL.revokeObjectURL(url);}
+$('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());let arr=Array.isArray(d)?d:d.patients;if(!Array.isArray(arr))throw Error();if(!confirm('سيتم استبدال الملفات الحالية. متابعة؟'))return;patients=arr.filter(p=>p&&p.id&&p.name&&p.medicalNo);if(save()){render();alert('تم الاستيراد.');}}catch(err){alert('ملف النسخة الاحتياطية غير صالح.');}finally{e.target.value='';}});
+function load(){try{let d=JSON.parse(localStorage.getItem(KEY)||'[]');patients=Array.isArray(d)?d:[];}catch(e){patients=[];alert('تعذر قراءة التخزين المحلي.');}render();}
+function connection(){let on=navigator.onLine;$('connection').textContent=on?'متصل بالإنترنت':'غير متصل';$('connection').classList.toggle('offline',!on);}
+window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();load();
+</script>
+</body>
+  </html>
+  
