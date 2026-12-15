@@ -205,18 +205,17 @@ function appts(){
  const l=[...db.appts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  return `<h2 class="pt">المواعيد</h2><p class="sub">حجز المواعيد ومتابعة حضور المرضى.</p>
  <button class="main-btn" onclick="apptForm()">+ حجز موعد</button>
- <div class="panel" style="margin-top:12px"><div class="ph"><b>كل المواعيد</b><small>${l.length} موعد</small></div><div class="pb">`+(l.length?l.map(a=>`<div class="card"><div class="row"><b>${esc(pname(a.pid))}</b><span class="tag ${a.st==='done'?'t-done':'t-wait'}">${a.st==='done'?'تم':'قادم'}</span></div><small>${a.date} — ${a.time||''}</small>${a.note?`<small>${esc(a.note)}</small>`:''}
+ <div class="panel" style="margin-top:12px"><div class="ph"><b>كل المواعيد</b><small>${l.length} موعد</small></div><div class="pb">`+(l.length?l.map(a=>`<div class="card"><div class="row"><b>${esc(a.pid?pname(a.pid):a.name)}</b><span class="tag ${a.st==='done'?'t-done':'t-wait'}">${a.st==='done'?'تم':'قادم'}</span></div><small>${a.date} — ${a.time||''}</small>${a.note?`<small>${esc(a.note)}</small>`:''}
  <div class="acts">${a.st!=='done'?`<button class="sm" onclick="doneA('${a.id}')">تم الحضور</button>`:''}<button class="sm del" onclick="delA('${a.id}')">إلغاء الموعد</button></div></div>`).join(''):'<div class="empty">لا توجد مواعيد بعد</div>')+'</div></div>';
 }
 function apptForm(pid){
- if(!db.patients.length){closeSheet();return toast('أضف مريضاً أولاً')}
- openSheet(`<h2>حجز موعد</h2><label>المريض</label><select id="a_p">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ openSheet(`<h2>حجز موعد</h2><label>اسم المريض</label><input id="a_p" list="pl" value="${esc(pid?pname(pid):'')}" placeholder="اكتب الاسم أو اختر من المرضى"><datalist id="pl">${db.patients.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
  <label>التاريخ</label><input id="a_d" type="date" value="${today()}"><label>الوقت</label><input id="a_t" type="time" value="10:00">
  <label>ملاحظة</label><input id="a_n"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveA()">حفظ الموعد</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
 function saveA(){
  const date=$('a_d').value;if(!date)return toast('اختر التاريخ');
- db.appts.push({id:uid(),pid:$('a_p').value,date,time:$('a_t').value,note:$('a_n').value.trim(),st:'up'});
+ const nm=$('a_p').value.trim();if(!nm)return toast('اكتب اسم المريض');const m=db.patients.find(p=>p.name===nm);db.appts.push({id:uid(),pid:m?m.id:'',name:nm,date,time:$('a_t').value,note:$('a_n').value.trim(),st:'up'});
  save();closeSheet();toast('تم حجز الموعد');go('appts');
 }
 function doneA(id){db.appts.find(a=>a.id===id).st='done';save();render()}
