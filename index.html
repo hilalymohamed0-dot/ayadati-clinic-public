@@ -1,0 +1,915 @@
+
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ffffff">
+  <title>عيادتي | نظام إدارة العيادة</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --primary: #168b80;
+      --primary-light: #e8f5f2;
+      --bg: #f5f7f8;
+      --white: #ffffff;
+      --text: #263b40;
+      --muted: #829195;
+      --border: #e9eeee;
+      --sidebar: 250px;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Tajawal', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+
+    .sidebar {
+      width: var(--sidebar);
+      background: var(--white);
+      border-left: 1px solid var(--border);
+      position: fixed;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      transition: transform .25s;
+    }
+
+    .brand {
+      height: 85px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-icon {
+      width: 43px;
+      height: 43px;
+      border-radius: 13px;
+      background: var(--primary);
+      color: white;
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 800;
+    }
+
+    .brand h2 {
+      font-size: 21px;
+      font-weight: 800;
+    }
+
+    .brand p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .nav-title {
+      padding: 22px 20px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .nav {
+      padding: 0 12px;
+      overflow-y: auto;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      margin-bottom: 5px;
+      border-radius: 10px;
+      color: #647579;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: .2s;
+    }
+
+    .nav-item:hover {
+      background: var(--bg);
+      color: var(--primary);
+    }
+
+    .nav-item.active {
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .nav-icon {
+      width: 23px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    .profile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      background: #e7f1ef;
+      color: var(--primary);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+    }
+
+    .profile strong {
+      font-size: 13px;
+    }
+
+    .profile small {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    /* Main */
+
+    .main {
+      width: calc(100% - var(--sidebar));
+      margin-right: var(--sidebar);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      height: 75px;
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 30px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .menu-btn {
+      display: none;
+      border: none;
+      background: none;
+      font-size: 24px;
+      color: var(--text);
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .top-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .connection {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--primary);
+      background: var(--primary-light);
+      padding: 8px 12px;
+      border-radius: 20px;
+    }
+
+    .connection.offline {
+      background: #fff3e8;
+      color: #c47b29;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .date {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .content {
+      padding: 28px;
+      max-width: 1500px;
+      margin: auto;
+    }
+
+    .welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      gap: 15px;
+    }
+
+    .welcome h1 {
+      font-size: 25px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    .welcome p {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px 19px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: .2s;
+    }
+
+    .primary-btn:hover {
+      background: #10776e;
+      transform: translateY(-1px);
+    }
+
+    /* Statistics */
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 25px;
+    }
+
+    .stat-card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      min-height: 130px;
+    }
+
+    .stat-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .stat-icon {
+      width: 39px;
+      height: 39px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+    }
+
+    .green { background: #e6f5f0; }
+    .blue { background: #eaf1fa; }
+    .orange { background: #fff2e5; }
+    .purple { background: #f0ecfa; }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .stat-number {
+      font-size: 27px;
+      font-weight: 800;
+    }
+
+    .stat-note {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+    }
+
+    /* Dashboard sections */
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+    }
+
+    .panel {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 19px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .panel-header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 430px;
+    }
+
+    th, td {
+      text-align: right;
+      padding: 15px 20px;
+      border-bottom: 1px solid #f0f2f2;
+      font-size: 12px;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: #fcfdfd;
+    }
+
+    td {
+      font-weight: 600;
+    }
+
+    .patient {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .patient-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: #edf3f3;
+      display: grid;
+      place-items: center;
+      color: var(--primary);
+    }
+
+    .status {
+      padding: 5px 9px;
+      border-radius: 20px;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+
+    .waiting {
+      background: #fff2e4;
+      color: #bb792e;
+    }
+
+    .examining {
+      background: #eaf1fa;
+      color: #537da9;
+    }
+
+    .completed {
+      background: #e7f5ed;
+      color: #32835a;
+    }
+
+    .quick-actions {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 11px;
+    }
+
+    .action {
+      border: 1px solid var(--border);
+      background: white;
+      padding: 15px 10px;
+      border-radius: 11px;
+      text-align: center;
+      color: var(--text);
+      transition: .2s;
+    }
+
+    .action:hover {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+
+    .action-icon {
+      font-size: 22px;
+      display: block;
+      margin-bottom: 8px;
+    }
+
+    .action span:last-child {
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .notice {
+      margin: 0 18px 18px;
+      background: #f4f8f7;
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 12px;
+      color: #647579;
+      line-height: 1.8;
+    }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 25px 0 5px;
+    }
+
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #0005;
+      z-index: 15;
+    }
+
+    /* Responsive */
+
+    @media (max-width: 1050px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .dashboard-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .sidebar {
+        transform: translateX(100%);
+      }
+
+      .sidebar.open {
+        transform: translateX(0);
+      }
+
+      .overlay.show {
+        display: block;
+      }
+
+      .main {
+        width: 100%;
+        margin-right: 0;
+      }
+
+      .topbar {
+        height: 65px;
+        padding: 0 15px;
+      }
+
+      .menu-btn {
+        display: block;
+      }
+
+      .date {
+        display: none;
+      }
+
+      .content {
+        padding: 20px 14px;
+      }
+
+      .welcome {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .welcome h1 {
+        font-size: 22px;
+      }
+
+      .stats {
+        gap: 10px;
+      }
+
+      .stat-card {
+        padding: 14px;
+        min-height: 115px;
+      }
+
+      .stat-number {
+        font-size: 23px;
+      }
+
+      .stat-label {
+        font-size: 11px;
+      }
+
+      .connection {
+        font-size: 10px;
+        padding: 7px 9px;
+      }
+
+      .page-title {
+        font-size: 15px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .stats {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+
+  <!-- القائمة الجانبية -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="brand-icon">ع</div>
+      <div>
+        <h2>عيادتي</h2>
+        <p>نظام إدارة العيادة الطبية</p>
+      </div>
+    </div>
+
+    <div class="nav-title">القائمة الرئيسية</div>
+
+    <nav class="nav">
+      <a href="#" class="nav-item active">
+        <span class="nav-icon">⌂</span>
+        لوحة القيادة
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">♙</span>
+        ملفات المرضى
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">▦</span>
+        استقبال المرضى
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">▣</span>
+        المواعيد
+      </a>
+
+      <div class="nav-title">الخدمات الطبية</div>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">✚</span>
+        الزيارات الطبية
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">▤</span>
+        الوصفات الطبية
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚕</span>
+        التحاليل والنتائج
+      </a>
+
+      <div class="nav-title">الإدارة</div>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">◈</span>
+        الحسابات والإيرادات
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">▧</span>
+        المصروفات
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">▥</span>
+        التقارير
+      </a>
+
+      <a href="#" class="nav-item">
+        <span class="nav-icon">⚙</span>
+        الإعدادات
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="profile">
+        <div class="avatar">ط</div>
+        <div>
+          <strong>مستخدم تجريبي</strong>
+          <small>حساب تجريبي - لم يُربط بعد</small>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="top-right">
+        <button class="menu-btn" onclick="toggleMenu()">☰</button>
+        <div class="page-title">لوحة القيادة</div>
+      </div>
+
+      <div class="top-left">
+        <div class="date" id="currentDate"></div>
+
+        <div class="connection" id="connection">
+          <span class="dot"></span>
+          <span id="connectionText">متصل بالإنترنت</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="content">
+
+      <div class="welcome">
+        <div>
+          <h1>مرحباً بك في عيادتي 👋</h1>
+          <p>إدارة عيادتك ومتابعة أعمالك من مكان واحد.</p>
+        </div>
+
+        <button class="primary-btn"
+          onclick="alert('سيتم تفعيل تسجيل المرضى في المرحلة القادمة')">
+          + تسجيل مريض جديد
+        </button>
+      </div>
+
+      <!-- الإحصائيات -->
+      <div class="stats">
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">مرضى اليوم</span>
+            <div class="stat-icon green">♙</div>
+          </div>
+          <div class="stat-number">12</div>
+          <div class="stat-note">بيانات تجريبية</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">بانتظار الطبيب</span>
+            <div class="stat-icon orange">◷</div>
+          </div>
+          <div class="stat-number">4</div>
+          <div class="stat-note">بيانات تجريبية</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">مواعيد قادمة</span>
+            <div class="stat-icon blue">▣</div>
+          </div>
+          <div class="stat-number">8</div>
+          <div class="stat-note">بيانات تجريبية</div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-head">
+            <span class="stat-label">مقبوضات اليوم</span>
+            <div class="stat-icon purple">◈</div>
+          </div>
+          <div class="stat-number">850K</div>
+          <div class="stat-note">قيمة تجريبية وليست حساباً فعلياً</div>
+        </div>
+
+      </div>
+
+      <div class="dashboard-grid">
+
+        <!-- قائمة الانتظار -->
+        <section class="panel">
+
+          <div class="panel-header">
+            <h3>قائمة انتظار المرضى</h3>
+            <span>عرض تجريبي</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المريض</th>
+                  <th>وقت الوصول</th>
+                  <th>الحالة</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <tr>
+                  <td>
+                    <div class="patient">
+                      <div class="patient-avatar">م</div>
+                      مريض تجريبي 1
+                    </div>
+                  </td>
+                  <td>09:15</td>
+                  <td><span class="status waiting">بانتظار الطبيب</span></td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <div class="patient">
+                      <div class="patient-avatar">م</div>
+                      مريض تجريبي 2
+                    </div>
+                  </td>
+                  <td>09:30</td>
+                  <td><span class="status examining">قيد الفحص</span></td>
+                </tr>
+
+                <tr>
+                  <td>
+                    <div class="patient">
+                      <div class="patient-avatar">م</div>
+                      مريض تجريبي 3
+                    </div>
+                  </td>
+                  <td>09:45</td>
+                  <td><span class="status completed">مكتملة</span></td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+        </section>
+
+        <!-- الإجراءات السريعة -->
+        <section class="panel">
+
+          <div class="panel-header">
+            <h3>الوصول السريع</h3>
+            <span>الإجراءات</span>
+          </div>
+
+          <div class="quick-actions">
+
+            <button class="action"
+              onclick="alert('سيتم تطوير ملفات المرضى لاحقاً')">
+              <span class="action-icon">♙</span>
+              <span>ملف مريض جديد</span>
+            </button>
+
+            <button class="action"
+              onclick="alert('سيتم تطوير المواعيد لاحقاً')">
+              <span class="action-icon">▣</span>
+              <span>حجز موعد</span>
+            </button>
+
+            <button class="action"
+              onclick="alert('سيتم تطوير الزيارات لاحقاً')">
+              <span class="action-icon">✚</span>
+              <span>زيارة طبية</span>
+            </button>
+
+            <button class="action"
+              onclick="alert('سيتم تطوير التقارير لاحقاً')">
+              <span class="action-icon">▤</span>
+              <span>التقارير</span>
+            </button>
+
+          </div>
+
+          <div class="notice">
+            <strong>ملاحظة:</strong>
+            هذه النسخة هي الهيكل الأولي للواجهة.
+            لم يتم ربطها بعد بحسابات المستخدمين أو قاعدة بيانات المرضى.
+          </div>
+
+        </section>
+
+      </div>
+
+      <div class="footer-note">
+        عيادتي © 2026 — نظام إدارة العيادة الطبية
+      </div>
+
+    </section>
+
+  </main>
+
+</div>
+
+<script>
+  // التاريخ الحالي
+  function updateDate() {
+    const date = new Date();
+
+    document.getElementById("currentDate").textContent =
+      date.toLocaleDateString("ar-SY", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+  }
+
+  updateDate();
+
+  // قائمة الهاتف
+  function toggleMenu() {
+    document.getElementById("sidebar").classList.toggle("open");
+    document.getElementById("overlay").classList.toggle("show");
+  }
+
+  // حالة الاتصال
+  function updateConnection() {
+    const connection = document.getElementById("connection");
+    const text = document.getElementById("connectionText");
+
+    if (navigator.onLine) {
+      connection.classList.remove("offline");
+      text.textContent = "متصل بالإنترنت";
+    } else {
+      connection.classList.add("offline");
+      text.textContent = "غير متصل";
+    }
+  }
+
+  window.addEventListener("online", updateConnection);
+  window.addEventListener("offline", updateConnection);
+
+  updateConnection();
+</script>
+
+</body>
+  </html>
+    
