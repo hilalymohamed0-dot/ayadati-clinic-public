@@ -148,7 +148,8 @@ function patients(){
  <button class="alt" onclick="exp()">تصدير نسخة احتياطية</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div>
  <div class="panel"><div class="ph"><b>قائمة المرضى</b><small id="cnt">${db.patients.length} مريض</small></div><div id="plist">${plist(l)}</div></div>`;
 }
-function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
+const owe=id=>db.visits.filter(v=>v.pid===id).reduce((t,v)=>t+Math.max((+v.fee||0)-paidOf(v.id),0),0);
+function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th><th>المتبقي</th></tr>${l.map(p=>{const o=owe(p.id);return `<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td><td style="color:${o?'var(--red)':'var(--green)'}">${o?o+' '+cur():'✓'}</td></tr>`}).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
 function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q)))}
 
 function patientForm(){
@@ -225,7 +226,7 @@ const cur=()=>db.set.cur||'';
 const sum=(a,f)=>a.filter(f).reduce((t,x)=>t+(+x.amt||0),0);
 const P=['pid','المريض','p'],D=['date','التاريخ','d'];
 const SEC={
- visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['cc'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a'],['fee','أجرة المعاينة','n']],h:r=>(r.dx||r.cc||'')+(r.fee?' — '+r.fee+' '+cur():'')},
+ visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['cc'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a'],['fee','أجرة المعاينة','n'],['now','المقبوض الآن (اختياري)','n']],h:r=>(r.dx||r.cc||'')+(r.fee?' — الأجرة '+r.fee+' | مقبوض '+paidOf(r.id)+' | متبقي '+Math.max(r.fee-paidOf(r.id),0)+' '+cur():'')},
  rx:{k:'rx',t:'الوصفات الطبية',add:'وصفة',req:['meds'],f:[P,D,['meds','اسم الدواء والجرعة (دواء في كل سطر)','a'],['dur','مدة العلاج','t'],['use','طريقة الاستخدام','a'],['ins','تعليمات إضافية','a']],h:r=>(r.meds||'').split('\n')[0]},
  labs:{k:'labs',t:'التحاليل والنتائج',add:'تحليل',req:['test'],f:[P,D,['test','التحليل المطلوب','t']],h:r=>r.test},
  exp:{k:'exps',t:'المصروفات',add:'مصروف',req:['item','amt'],f:[D,['item','البند','t'],['amt','المبلغ','n']],h:r=>r.amt+' '+cur()}
@@ -233,7 +234,7 @@ const SEC={
 function sec(t){
  const c=SEC[t],l=[...db[c.k]].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  return `<h2 class="pt">${c.t}</h2><button class="main-btn" onclick="secForm('${t}')">+ إضافة ${c.add}</button>
- <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>`<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):r.item)}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small><div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
+ <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>`<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):r.item)}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small><div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}${t==='visits'&&(+r.fee||0)>paidOf(r.id)?`<button class="sm" onclick="payForm('${r.id}')">+ دفعة</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
 }
 function secForm(t,pid,eid){
  const c=SEC[t];if(c.f[0][2]==='p'&&!db.patients.length)return toast('أضف مريضاً أولاً');
@@ -245,12 +246,14 @@ function secSave(t,eid){
  const c=SEC[t],old=eid?db[c.k].find(x=>x.id===eid):null,r=old?{...old}:{id:uid()};
  c.f.forEach(([k,l,ty])=>{const v=$('s_'+k).value.trim();r[k]=ty==='n'?(+v||0):v});
  if(c.req.some(k=>!r[k]))return toast('أكمل الحقول المطلوبة');
+ let now=0;if(t==='visits'){now=r.now||0;delete r.now;const fee=+r.fee||0,pd=old?paidOf(old.id):0;if(now>0&&now>fee-pd)return toast('المقبوض أكبر من المتبقي — تأكد من الأجرة')}
  if(old){r.ed=(r.ed||0)+1;r.edAt=today();Object.assign(old,r)}else db[c.k].unshift(r);
+ if(now>0){db.rn=(db.rn||0)+1;db.pays.unshift({id:uid(),vid:r.id,pid:r.pid,date:r.date,amt:now,note:'',rno:'R-'+String(db.rn).padStart(4,'0')})}
  save();closeSheet();toast('تم الحفظ');render();
 }
 const stt=(t,r)=>t==='visits'?(r.ap?['معتمدة','t-done']:['مسودة','t-wait']):t==='labs'?(r.ap?['معتمد','t-done']:r.res?['بانتظار الاعتماد','t-wait']:['مطلوب','t-wait']):[r.date||'','t-in'];
 const vit=v=>[v.bp&&'ضغط '+v.bp,v.tp&&'حرارة '+v.tp,v.pl&&'نبض '+v.pl,v.wt&&'وزن '+v.wt,v.ht&&'طول '+v.ht].filter(Boolean).join(' — ');
-function hist(id){const v=db.visits.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return v.length?`<p style="white-space:pre-wrap"><span>تاريخ الزيارات (${v.length})</span>${esc(v.map(x=>(x.date||'')+' — '+(x.dx||x.cc||'')+(x.ap?' ✓':'')).join('\n'))}</p>`:''}
+function hist(id){const v=db.visits.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),fee=v.reduce((t,x)=>t+(+x.fee||0),0),pd=v.reduce((t,x)=>t+paidOf(x.id),0),u=' '+cur();return (fee?`<p><span>الحساب المالي</span>الأجور ${fee+u} — المقبوض ${pd+u} — المتبقي ${Math.max(fee-pd,0)+u}</p>`:'')+(v.length?`<p style="white-space:pre-wrap"><span>تاريخ الزيارات (${v.length})</span>${esc(v.map(x=>(x.date||'')+' — '+(x.dx||x.cc||'')+(x.ap?' ✓':'')).join('\n'))}</p>`:'')}
 function approve(t,id){const r=db[SEC[t].k].find(x=>x.id===id);if(t==='labs'&&(!r.res||!r.itp))return toast('أدخل النتيجة وتفسير الطبيب أولاً');if(t==='visits'&&!r.dx)return toast('اكتب التشخيص أولاً (تعديل)');r.ap=true;r.apAt=today();save();render();toast('تم الاعتماد')}
 function qVitals(id){
  const x=db.queue.find(y=>y.id===id),v=x.v||{};
