@@ -2,209 +2,235 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>عيادتي | إدارة العيادة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800&display=swap');
-:root{--p:#168b80;--pl:#e8f5f2;--bg:#f5f7f8;--text:#263b40;--muted:#829195;--border:#e9eeee}
-*{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Tajawal,sans-serif;background:var(--bg);color:var(--text)}
-button,input,select,textarea{font:inherit}
-button{cursor:pointer}
-.app{min-height:100vh;display:flex}
-.sidebar{width:250px;position:fixed;right:0;top:0;bottom:0;background:white;border-left:1px solid var(--border);z-index:20;display:flex;flex-direction:column}
-.brand{height:85px;display:flex;align-items:center;gap:12px;padding:20px;border-bottom:1px solid var(--border)}
-.brand-icon{width:43px;height:43px;border-radius:13px;background:var(--p);color:white;display:grid;place-items:center;font-size:24px;font-weight:bold}
-.brand h2{font-size:21px}.brand p{font-size:11px;color:var(--muted)}
-.nav-title{padding:18px 20px 9px;color:var(--muted);font-size:12px;font-weight:bold}
-.nav{padding:0 12px;overflow:auto}
-.nav-item{display:flex;gap:12px;align-items:center;padding:12px 14px;margin-bottom:5px;border-radius:10px;color:#647579;text-decoration:none;font-size:14px;font-weight:bold}
-.nav-item.active,.nav-item:hover{background:var(--pl);color:var(--p)}
-.nav-icon{width:23px;text-align:center;font-size:18px}
-.sidebar-footer{margin-top:auto;padding:16px;border-top:1px solid var(--border)}
-.profile{display:flex;gap:10px;align-items:center}
-.avatar{width:38px;height:38px;background:#e7f1ef;color:var(--p);border-radius:50%;display:grid;place-items:center}
-.profile small{display:block;color:var(--muted);font-size:11px}
-.main{width:calc(100% - 250px);margin-right:250px;min-height:100vh}
-.topbar{height:70px;background:white;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;padding:0 25px;position:sticky;top:0;z-index:10}
-.page-title{font-weight:bold;font-size:18px}
-.connection{font-size:12px;color:var(--p);background:var(--pl);padding:8px 12px;border-radius:20px}
-.connection.offline{color:#c47b29;background:#fff2e5}
-.content{padding:25px;max-width:1450px;margin:auto}
-.page{display:none}.page.active{display:block}
-.welcome{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
-.welcome h1{font-size:24px;margin-bottom:7px}.welcome p{color:var(--muted);font-size:13px}
-.primary{background:var(--p);color:white;border:0;padding:11px 17px;border-radius:9px;font-weight:bold}
-.secondary{background:white;border:1px solid var(--border);padding:9px 13px;border-radius:9px;color:var(--text)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
-.stat,.panel,.form-panel{background:white;border:1px solid var(--border);border-radius:13px}
-.stat{padding:18px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:27px;margin-top:12px}
-.dashboard{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
-.panel{overflow:hidden}.panel-head{padding:17px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
-.panel-head h3{font-size:15px}.panel-head span{font-size:12px;color:var(--muted)}
-.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:420px}
-th,td{text-align:right;padding:13px 15px;border-bottom:1px solid #f0f2f2;font-size:12px}
-th{color:var(--muted);background:#fcfdfd}
-.actions{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.action{padding:15px 8px;background:white;border:1px solid var(--border);border-radius:10px}
-.notice{margin:0 16px 16px;padding:13px;background:#f4f8f7;border-radius:9px;font-size:12px;line-height:1.8;color:#647579}
-.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
-.search{flex:1;min-width:180px;padding:12px;border:1px solid var(--border);border-radius:9px}
-.form-panel{padding:18px;margin-bottom:16px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:15px}
-.field{display:flex;flex-direction:column;gap:6px}
-.field.full{grid-column:1/-1}
-.field label{font-size:12px;font-weight:bold}
-.field input,.field select,.field textarea{width:100%;padding:11px;border:1px solid var(--border);border-radius:8px;background:white}
-.field textarea{min-height:75px}
-.form-actions{display:flex;gap:9px;margin-top:16px}
-.empty{text-align:center;padding:30px;color:var(--muted)}
-.details{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:15px}
-.detail{background:#f7faf9;padding:12px;border-radius:8px;overflow-wrap:anywhere}
-.detail small{display:block;color:var(--muted);margin-bottom:5px}
-.detail strong{font-size:13px;white-space:pre-wrap}
-.footer{text-align:center;padding:25px;color:var(--muted);font-size:11px}
-.overlay{display:none;position:fixed;inset:0;background:#0005;z-index:15}
-@media(max-width:1000px){.stats{grid-template-columns:1fr 1fr}.dashboard{grid-template-columns:1fr}}
-@media(max-width:700px){
-.sidebar{transform:translateX(100%);transition:.2s}
-.sidebar.open{transform:translateX(0)}
-.overlay.show{display:block}
-.main{width:100%;margin:0}
-.topbar{height:62px;padding:0 14px}
-.menu{display:block!important}
-.content{padding:17px 12px}
-.welcome{align-items:flex-start;flex-direction:column}
-.stats{gap:9px}
-.stat{padding:13px}
-.stat strong{font-size:22px}
-}
-@media(max-width:420px){.form-grid,.details{grid-template-columns:1fr}}
-.menu{display:none;border:0;background:none;font-size:23px}
+:root{--g:#168a7d;--g2:#0f6f65;--mint:#e6f3f1;--bg:#f3f6f8;--card:#fff;--ink:#1d3a3d;--mute:#7a8f92;--line:#e3ebea;--amber:#c98a1b;--red:#c0392b;--green:#2e8b57}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;font-size:16px}
+body{padding-bottom:30px}
+header{background:#fff;border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between}
+.hl{display:flex;align-items:center;gap:12px}
+#menuBtn{background:none;color:var(--ink);font-size:26px;padding:0 4px;line-height:1}
+header h1{font-size:19px;font-weight:700}
+.pill{background:var(--mint);color:var(--g);font-size:13px;padding:7px 14px;border-radius:20px}
+.pill.off{background:#fbeae8;color:var(--red)}
+main{padding:16px;max-width:720px;margin:auto}
+h2.pt{font-size:26px;font-weight:700;margin:6px 0 4px}
+p.sub{color:var(--mute);font-size:14px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 16px;min-height:112px;display:flex;flex-direction:column;justify-content:space-between}
+.stat span{font-size:14px;color:var(--mute)}
+.stat b{font-size:30px;color:var(--ink)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:16px;overflow:hidden}
+.ph{display:flex;justify-content:space-between;align-items:center;padding:16px;border-bottom:1px solid var(--line)}
+.ph b{font-size:17px}.ph small{color:var(--mute);font-size:13px}
+.pb{padding:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#f8fbfa;color:var(--ink);text-align:right;padding:12px 14px;font-weight:700}
+td{padding:12px 14px;border-top:1px solid var(--line)}
+.empty{text-align:center;color:var(--mute);padding:28px 10px;font-size:14px}
+.qa{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qa button{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px 10px;font-weight:600}
+.note{background:#f1f6f5;color:var(--mute);border-radius:14px;padding:14px;font-size:13.5px;margin-top:16px;line-height:1.8}
+.foot{text-align:center;color:var(--mute);font-size:13px;margin:18px 0}
+label{display:block;font-size:14px;margin:12px 0 6px}
+input,select,textarea{width:100%;font:inherit;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+button{font:inherit;border:0;border-radius:14px;padding:12px 18px;background:var(--g);color:#fff;font-weight:600;cursor:pointer}
+button.alt{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.del{background:#fbeae8;color:var(--red)}
+button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
+.main-btn{display:inline-block;margin:6px 0 4px}
+.full{width:100%;margin-top:14px;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card small{color:var(--mute);display:block;font-size:13px}
+.tag{font-size:12px;padding:3px 10px;border-radius:20px;font-weight:600;white-space:nowrap}
+.t-wait{background:#fdf0d5;color:var(--amber)}.t-in{background:var(--mint);color:var(--g)}.t-done{background:#dff3e8;color:var(--green)}
+.acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sheet{position:fixed;inset:0;background:rgba(10,30,30,.45);display:none;align-items:flex-end;z-index:20}
+.sheet.on{display:flex}
+.sheet>div{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));max-width:720px;margin:auto}
+.sheet h2{font-size:20px;margin-bottom:4px}
+.det p{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.det p span{color:var(--mute);font-size:13px;display:block}
+#ov{position:fixed;inset:0;background:rgba(10,30,30,.45);display:none;z-index:30}
+#ov.on{display:block}
+#drawer{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:320px;background:#fff;z-index:31;transform:translateX(105%);transition:transform .22s;overflow:auto;padding:calc(18px + env(safe-area-inset-top,0px)) 14px 24px}
+#drawer.on{transform:none}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--g);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700}
+.brand b{font-size:18px;display:block}.brand small{color:var(--mute);font-size:12.5px}
+.grp{color:var(--mute);font-size:12.5px;margin:16px 8px 6px}
+#drawer button.it{display:flex;gap:12px;width:100%;background:none;color:var(--ink);text-align:right;border-radius:14px;padding:12px;font-weight:600}
+#drawer button.it.on{background:var(--mint);color:var(--g)}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;display:none;z-index:40}
 </style>
 </head>
 <body>
-<div class="app">
-<div class="overlay" id="overlay" onclick="toggleMenu()"></div>
-<aside class="sidebar" id="sidebar">
-<div class="brand"><div class="brand-icon">ع</div><div><h2>عيادتي</h2><p>نظام إدارة العيادة الطبية</p></div></div>
-<div class="nav-title">القائمة الرئيسية</div>
-<nav class="nav">
-<a href="#" class="nav-item active" data-page="dashboard">⌂ لوحة القيادة</a>
-<a href="#" class="nav-item" data-page="patients">♙ ملفات المرضى</a>
-<a href="#" class="nav-item" data-page="reception">▦ استقبال المرضى</a>
-<a href="#" class="nav-item" data-page="appointments">▣ المواعيد</a>
-<div class="nav-title">الخدمات الطبية</div>
-<a href="#" class="nav-item" data-page="visits">✚ الزيارات الطبية</a>
-<a href="#" class="nav-item" data-page="prescriptions">▤ الوصفات الطبية</a>
-<a href="#" class="nav-item" data-page="labs">⚕ التحاليل والنتائج</a>
-<div class="nav-title">الإدارة</div>
-<a href="#" class="nav-item" data-page="accounts">◈ الحسابات والإيرادات</a>
-<a href="#" class="nav-item" data-page="expenses">▧ المصروفات</a>
-<a href="#" class="nav-item" data-page="reports">▥ التقارير</a>
-<a href="#" class="nav-item" data-page="settings">⚙ الإعدادات</a>
-</nav>
-<div class="sidebar-footer"><div class="profile"><div class="avatar">ط</div><div><strong>مستخدم تجريبي</strong><small>نسخة أولية محلية</small></div></div></div>
-</aside>
-<main class="main">
-<header class="topbar">
-<div><button class="menu" onclick="toggleMenu()">☰</button><span class="page-title" id="pageTitle">لوحة القيادة</span></div>
-<div class="connection" id="connection">متصل بالإنترنت</div>
+<header>
+ <div class="hl"><button id="menuBtn" onclick="menu(1)" aria-label="القائمة">☰</button><h1 id="ttl">لوحة القيادة</h1></div>
+ <span class="pill" id="net">متصل بالإنترنت</span>
 </header>
-<section class="content">
-
-<div class="page active" id="page-dashboard">
-<div class="welcome"><div><h1>مرحباً بك في عيادتي 👋</h1><p>إدارة العيادة ومتابعة العمل من مكان واحد.</p></div><button class="primary" onclick="openForm()">+ تسجيل مريض جديد</button></div>
-<div class="stats">
-<div class="stat"><small>إجمالي المرضى</small><strong id="totalPatients">0</strong></div>
-<div class="stat"><small>بانتظار الطبيب</small><strong>—</strong></div>
-<div class="stat"><small>مواعيد قادمة</small><strong>—</strong></div>
-<div class="stat"><small>مقبوضات اليوم</small><strong>—</strong></div>
-</div>
-<div class="dashboard">
-<section class="panel"><div class="panel-head"><h3>آخر ملفات المرضى</h3><span>الأحدث</span></div>
-<div class="table-wrap"><table><thead><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr></thead><tbody id="recent"><tr><td colspan="3" class="empty">لا توجد ملفات بعد</td></tr></tbody></table></div></section>
-<section class="panel"><div class="panel-head"><h3>الوصول السريع</h3></div><div class="actions">
-<button class="action" onclick="openForm()">♙ إضافة مريض</button>
-<button class="action" onclick="showPage('patients')">▤ ملفات المرضى</button>
-<button class="action" onclick="showPage('appointments')">▣ المواعيد</button>
-<button class="action" onclick="showPage('visits')">✚ زيارة طبية</button>
-</div><div class="notice">نسخة تجريبية: الحفظ محلي على هذا الجهاز فقط. لا توجد مزامنة أو حماية حسابات حالياً. لا تدخل بيانات مرضى حقيقية.</div></section>
-</div>
-</div>
-
-<div class="page" id="page-patients">
-<div class="welcome"><div><h1>ملفات المرضى</h1><p>إضافة الملفات والبحث والتعديل وعرض التفاصيل.</p></div><button class="primary" onclick="openForm()">+ إضافة مريض</button></div>
-<div class="form-panel" id="formPanel" hidden>
-<h3 id="formTitle">إضافة مريض جديد</h3>
-<form id="patientForm">
-<input type="hidden" id="editId">
-<div class="form-grid">
-<div class="field"><label>اسم المريض *</label><input id="name" required maxlength="100"></div>
-<div class="field"><label>تاريخ الميلاد</label><input id="birth" type="date"></div>
-<div class="field"><label>الجنس</label><select id="gender"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select></div>
-<div class="field"><label>الهاتف</label><input id="phone" type="tel"></div>
-<div class="field full"><label>العنوان</label><input id="address"></div>
-<div class="field"><label>الأمراض المزمنة</label><textarea id="chronic"></textarea></div>
-<div class="field"><label>الحساسية</label><textarea id="allergies"></textarea></div>
-<div class="field"><label>الأدوية المستمرة</label><textarea id="meds"></textarea></div>
-<div class="field"><label>العمليات السابقة</label><textarea id="surgeries"></textarea></div>
-<div class="field full"><label>ملاحظات</label><textarea id="notes"></textarea></div>
-</div>
-<div class="form-actions"><button class="primary" type="submit">حفظ الملف</button><button class="secondary" type="button" onclick="closeForm()">إلغاء</button></div>
-</form>
-</div>
-<div class="toolbar">
-<input class="search" id="search" placeholder="ابحث بالاسم أو الرقم الطبي أو الهاتف">
-<button class="secondary" onclick="exportBackup()">تصدير نسخة احتياطية</button>
-<button class="secondary" onclick="document.getElementById('importFile').click()">استيراد نسخة</button>
-<input id="importFile" type="file" accept=".json" hidden>
-</div>
-<section class="panel"><div class="panel-head"><h3>قائمة المرضى</h3><span id="count">0 مريض</span></div>
-<div class="table-wrap"><table><thead><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th><th>الجنس</th><th>الإجراءات</th></tr></thead><tbody id="patientRows"><tr><td colspan="5" class="empty">لا توجد ملفات مرضى</td></tr></tbody></table></div></section>
-<div class="form-panel" id="detailsPanel" hidden><div class="panel-head"><h3>تفاصيل المريض</h3><button class="secondary" onclick="document.getElementById('detailsPanel').hidden=true">إغلاق</button></div><div class="details" id="details"></div></div>
-</div>
-
-<div class="page" id="page-reception"><div class="welcome"><h1>استقبال المرضى</h1></div><div class="panel empty">قسم الاستقبال قيد التطوير.</div></div>
-<div class="page" id="page-appointments"><div class="welcome"><h1>المواعيد</h1></div><div class="panel empty">قسم المواعيد قيد التطوير.</div></div>
-<div class="page" id="page-visits"><div class="welcome"><h1>الزيارات الطبية</h1></div><div class="panel empty">قسم الزيارات قيد التطوير.</div></div>
-<div class="page" id="page-prescriptions"><div class="welcome"><h1>الوصفات الطبية</h1></div><div class="panel empty">قسم الوصفات قيد التطوير.</div></div>
-<div class="page" id="page-labs"><div class="welcome"><h1>التحاليل والنتائج</h1></div><div class="panel empty">قسم التحاليل قيد التطوير.</div></div>
-<div class="page" id="page-accounts"><div class="welcome"><h1>الحسابات والإيرادات</h1></div><div class="panel empty">قسم الحسابات قيد التطوير.</div></div>
-<div class="page" id="page-expenses"><div class="welcome"><h1>المصروفات</h1></div><div class="panel empty">قسم المصروفات قيد التطوير.</div></div>
-<div class="page" id="page-reports"><div class="welcome"><h1>التقارير</h1></div><div class="panel empty">قسم التقارير قيد التطوير.</div></div>
-<div class="page" id="page-settings"><div class="welcome"><h1>الإعدادات</h1></div><div class="panel empty">قسم الإعدادات قيد التطوير.</div></div>
-<div class="footer">عيادتي © 2026 — نسخة تجريبية</div>
-</section>
-</main>
-</div>
+<main id="app"></main>
+<div id="ov" onclick="menu(0)"></div>
+<aside id="drawer"></aside>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="imp" accept=".json" hidden>
 
 <script>
-'use strict';
-const KEY='ayadati_patients_v1';
-let patients=[];
-const titles={dashboard:'لوحة القيادة',patients:'ملفات المرضى',reception:'استقبال المرضى',appointments:'المواعيد',visits:'الزيارات الطبية',prescriptions:'الوصفات الطبية',labs:'التحاليل والنتائج',accounts:'الحسابات والإيرادات',expenses:'المصروفات',reports:'التقارير',settings:'الإعدادات'};
+const KEY='ayadati_v2';
+let db={patients:[],queue:[],appts:[],n:0};
+try{const s=localStorage.getItem(KEY);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ على هذا الجهاز')}};
 const $=id=>document.getElementById(id);
-function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[c]));}
-function showPage(n){if(!titles[n])return;document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));$('page-'+n).classList.add('active');document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===n));$('pageTitle').textContent=titles[n];closeMenu();if(n==='patients')render();}
-document.querySelectorAll('.nav-item').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();showPage(a.dataset.page)}));
-function toggleMenu(){$('sidebar').classList.toggle('open');$('overlay').classList.toggle('show');}
-function closeMenu(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
-function openForm(id){showPage('patients');$('patientForm').reset();$('editId').value='';$('formTitle').textContent='إضافة مريض جديد';if(id){let p=patients.find(x=>x.id===id);if(!p)return;$('editId').value=id;$('formTitle').textContent='تعديل بيانات المريض';['name','birth','gender','phone','address','chronic','allergies','meds','surgeries','notes'].forEach(k=>$(k).value=p[k]||'');}$('formPanel').hidden=false;$('detailsPanel').hidden=true;$('formPanel').scrollIntoView({behavior:'smooth'});}
-function closeForm(){$('formPanel').hidden=true;$('patientForm').reset();}
-function makeNumber(){let n;do{n='AY-'+new Date().getFullYear()+'-'+Math.floor(100000+Math.random()*900000);}while(patients.some(p=>p.medicalNo===n));return n;}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(patients));return true;}catch(e){alert('تعذر الحفظ على هذا الجهاز.');return false;}}
-$('patientForm').addEventListener('submit',e=>{e.preventDefault();let id=$('editId').value;let name=$('name').value.trim();if(!name){alert('أدخل اسم المريض.');return;}let phone=$('phone').value.trim();let birth=$('birth').value;let dup=patients.find(p=>p.id!==id&&((phone&&p.phone===phone)||(p.name.toLowerCase()===name.toLowerCase()&&p.birth===birth)));if(dup&&!confirm('يوجد ملف مشابه: '+dup.medicalNo+'. هل تريد المتابعة؟'))return;let old=patients.find(p=>p.id===id);let p={id:id||'p_'+Date.now(),medicalNo:old?old.medicalNo:makeNumber(),name,birth,gender:$('gender').value,phone,address:$('address').value.trim(),chronic:$('chronic').value.trim(),allergies:$('allergies').value.trim(),meds:$('meds').value.trim(),surgeries:$('surgeries').value.trim(),notes:$('notes').value.trim(),createdAt:old?old.createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};if(old)patients=patients.map(x=>x.id===id?p:x);else patients.unshift(p);if(save()){closeForm();render();alert(old?'تم تحديث الملف على هذا الجهاز.':'تم حفظ الملف على هذا الجهاز.');}});
-function render(){let q=$('search').value.trim().toLowerCase();let rows=patients.filter(p=>[p.name,p.medicalNo,p.phone].some(v=>String(v||'').toLowerCase().includes(q)));$('count').textContent=patients.length+' مريض';$('totalPatients').textContent=patients.length;$('patientRows').innerHTML=rows.length?rows.map(p=>`<tr><td>${escapeHTML(p.medicalNo)}</td><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.phone||'—')}</td><td>${escapeHTML(p.gender||'—')}</td><td><button class="secondary" onclick="viewPatient('${p.id}')">عرض</button> <button class="secondary" onclick="openForm('${p.id}')">تعديل</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">لا توجد نتائج مطابقة.</td></tr>';$('recent').innerHTML=patients.slice(0,5).map(p=>`<tr><td>${escapeHTML(p.medicalNo)}</td><td>${escapeHTML(p.name)}</td><td>${escapeHTML(p.phone||'—')}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">لا توجد ملفات بعد</td></tr>';}
-$('search').addEventListener('input',render);
-function viewPatient(id){let p=patients.find(x=>x.id===id);if(!p)return;let fields={ 'الرقم الطبي':p.medicalNo,'الاسم':p.name,'تاريخ الميلاد':p.birth,'الجنس':p.gender,'الهاتف':p.phone,'العنوان':p.address,'الأمراض المزمنة':p.chronic,'الحساسية':p.allergies,'الأدوية المستمرة':p.meds,'العمليات السابقة':p.surgeries,'ملاحظات':p.notes};$('details').innerHTML=Object.entries(fields).map(([k,v])=>`<div class="detail"><small>${k}</small><strong>${escapeHTML(v||'—')}</strong></div>`).join('');$('detailsPanel').hidden=false;$('formPanel').hidden=true;$('detailsPanel').scrollIntoView({behavior:'smooth'});}
-function exportBackup(){let blob=new Blob([JSON.stringify({app:'Ayadati',patients},null,2)],{type:'application/json'});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download='ayadati-backup.json';a.click();URL.revokeObjectURL(url);}
-$('importFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());let arr=Array.isArray(d)?d:d.patients;if(!Array.isArray(arr))throw Error();if(!confirm('سيتم استبدال الملفات الحالية. متابعة؟'))return;patients=arr.filter(p=>p&&p.id&&p.name&&p.medicalNo);if(save()){render();alert('تم الاستيراد.');}}catch(err){alert('ملف النسخة الاحتياطية غير صالح.');}finally{e.target.value='';}});
-function load(){try{let d=JSON.parse(localStorage.getItem(KEY)||'[]');patients=Array.isArray(d)?d:[];}catch(e){patients=[];alert('تعذر قراءة التخزين المحلي.');}render();}
-function connection(){let on=navigator.onLine;$('connection').textContent=on?'متصل بالإنترنت':'غير متصل';$('connection').classList.toggle('offline',!on);}
-window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();load();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>new Date().toISOString().slice(0,10);
+const pname=id=>(db.patients.find(p=>p.id===id)||{name:'مريض محذوف'}).name;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+function openSheet(h){$('sheetBody').innerHTML=h;$('sheet').classList.add('on')}
+function closeSheet(){$('sheet').classList.remove('on')}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+function net(){const n=$('net');n.textContent=navigator.onLine?'متصل بالإنترنت':'غير متصل';n.className='pill'+(navigator.onLine?'':' off')}
+addEventListener('online',net);addEventListener('offline',net);net();
+
+const groups=[['القائمة الرئيسية',[['home','⌂','لوحة القيادة'],['patients','♙','ملفات المرضى'],['queue','▦','استقبال المرضى'],['appts','▣','المواعيد']]],
+['الخدمات الطبية',[['visits','✚','الزيارات الطبية'],['rx','▤','الوصفات الطبية'],['labs','⚕','التحاليل والنتائج']]],
+['الإدارة',[['acc','◈','الحسابات والإيرادات'],['exp','▧','المصروفات'],['rep','▥','التقارير'],['set','⚙','الإعدادات']]]];
+const names={};groups.forEach(g=>g[1].forEach(i=>names[i[0]]=i[2]));
+let tab='home',q='';
+function menu(o){$('ov').classList.toggle('on',!!o);$('drawer').classList.toggle('on',!!o)}
+function go(t){tab=t;q='';menu(0);closeSheet();render()}
+function render(){
+ $('drawer').innerHTML=`<div class="brand"><div class="logo">ع</div><div><b>عيادتي</b><small>نظام إدارة العيادة الطبية</small></div></div>`+
+ groups.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(i=>`<button class="it ${i[0]===tab?'on':''}" onclick="go('${i[0]}')"><span>${i[1]}</span>${i[2]}</button>`).join('')).join('');
+ $('ttl').textContent=names[tab];
+ const v={home,patients,queue,appts}[tab];
+ $('app').innerHTML=(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
+ window.scrollTo(0,0);
+}
+const notice='<div class="note">نسخة تجريبية: الحفظ محلي على هذا الجهاز فقط. لا توجد مزامنة أو حماية حسابات حالياً. لا تدخل بيانات مرضى حقيقية.</div>';
+function soon(){return `<h2 class="pt">${names[tab]}</h2><div class="panel"><div class="empty">هذا القسم قيد التطوير.</div></div>`}
+
+function home(){
+ const td=today(),w=db.queue.filter(x=>x.date===td&&x.st==='wait').length,
+ up=db.appts.filter(a=>a.date>=td&&a.st!=='done').length;
+ const rec=db.patients.slice(0,5);
+ return `<h2 class="pt">مرحباً بك في عيادتي 👋</h2><p class="sub">إدارة العيادة ومتابعة العمل من مكان واحد.</p>
+ <button class="main-btn" onclick="patientForm()">+ تسجيل مريض جديد</button>
+ <div class="grid">
+ <div class="stat"><span>إجمالي المرضى</span><b>${db.patients.length}</b></div>
+ <div class="stat"><span>بانتظار الطبيب</span><b>${db.patients.length||db.queue.length?w:'—'}</b></div>
+ <div class="stat"><span>مواعيد قادمة</span><b>${db.appts.length?up:'—'}</b></div>
+ <div class="stat"><span>مقبوضات اليوم</span><b>—</b></div></div>
+ <div class="panel"><div class="ph"><b>آخر ملفات المرضى</b><small>الأحدث</small></div>
+ <table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>
+ ${rec.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>
+ ${rec.length?'':'<div class="empty">لا توجد ملفات بعد</div>'}</div>
+ <div class="panel"><div class="ph"><b>الوصول السريع</b></div><div class="pb">
+ <div class="qa"><button class="alt" onclick="patientForm()">♙ إضافة مريض</button><button class="alt" onclick="go('patients')">▤ ملفات المرضى</button>
+ <button class="alt" onclick="go('appts')">▣ المواعيد</button><button class="alt" onclick="go('visits')">✚ زيارة طبية</button></div>${notice}</div></div>`;
+}
+
+function patients(){
+ const l=db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q));
+ return `<h2 class="pt">ملفات المرضى</h2><p class="sub">إضافة الملفات والبحث والتعديل وعرض التفاصيل.</p>
+ <button class="main-btn" onclick="patientForm()">+ إضافة مريض</button>
+ <div class="tools"><input style="flex:1;min-width:200px" placeholder="ابحث بالاسم أو الهاتف أو الرقم الطبي" value="${esc(q)}" oninput="q=this.value;list()">
+ <button class="alt" onclick="exp()">تصدير نسخة احتياطية</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div>
+ <div class="panel"><div class="ph"><b>قائمة المرضى</b><small id="cnt">${db.patients.length} مريض</small></div><div id="plist">${plist(l)}</div></div>`;
+}
+function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
+function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q)))}
+
+function patientForm(){
+ openSheet(`<h2>إضافة مريض جديد</h2>
+ <label>اسم المريض *</label><input id="f_name">
+ <label>تاريخ الميلاد</label><input id="f_dob" type="date">
+ <label>الجنس</label><select id="f_sex"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select>
+ <label>الهاتف</label><input id="f_phone" type="tel" inputmode="tel">
+ <label>العنوان</label><input id="f_addr">
+ <label>الأمراض المزمنة</label><textarea id="f_chr"></textarea>
+ <label>الحساسية</label><textarea id="f_alg"></textarea>
+ <label>الأدوية المستمرة</label><textarea id="f_med"></textarea>
+ <label>العمليات السابقة</label><textarea id="f_ops"></textarea>
+ <label>ملاحظات</label><textarea id="f_note"></textarea>
+ <div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="savePatient()">حفظ الملف</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+}
+function savePatient(){
+ const name=$('f_name').value.trim();if(!name)return toast('اكتب اسم المريض');
+ db.n++;
+ db.patients.unshift({id:uid(),mid:'P-'+String(db.n).padStart(4,'0'),name,phone:$('f_phone').value.trim(),dob:$('f_dob').value,sex:$('f_sex').value,addr:$('f_addr').value.trim(),ops:$('f_ops').value.trim(),chr:$('f_chr').value.trim(),alg:$('f_alg').value.trim(),med:$('f_med').value.trim(),note:$('f_note').value.trim()});
+ save();closeSheet();toast('تم حفظ الملف');render();
+}
+function pDetail(id){
+ const p=db.patients.find(x=>x.id===id);if(!p)return;
+ const f=(l,v)=>v?`<p><span>${l}</span>${esc(v)}</p>`:'';
+ openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}</div>
+ <div class="acts"><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
+}
+function delPatient(id){
+ if(!confirm('حذف ملف المريض نهائياً؟'))return;
+ db.patients=db.patients.filter(p=>p.id!==id);db.queue=db.queue.filter(x=>x.pid!==id);db.appts=db.appts.filter(x=>x.pid!==id);
+ save();closeSheet();toast('تم الحذف');render();
+}
+
+function addQueue(pid){
+ if(db.queue.some(x=>x.pid===pid&&x.date===today()&&x.st!=='done'))return toast('المريض في القائمة بالفعل');
+ db.queue.push({id:uid(),pid,date:today(),st:'wait',t:new Date().toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})});
+ save();closeSheet();toast('أُضيف إلى الاستقبال');go('queue');
+}
+const stl={wait:['بانتظار الطبيب','t-wait'],in:['عند الطبيب','t-in'],done:['انتهت الزيارة','t-done']};
+function queue(){
+ const l=db.queue.filter(x=>x.date===today());
+ const opts=db.patients.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.mid})</option>`).join('');
+ return `<h2 class="pt">استقبال المرضى</h2><p class="sub">أضف المريض عند وصوله وتابع دوره.</p>
+ <div class="panel"><div class="pb"><select id="qsel"><option value="">اختر مريضاً</option>${opts}</select>
+ <button class="full" onclick="const v=$('qsel').value;v?addQueue(v):toast('اختر مريضاً')">أضف إلى الانتظار</button></div></div>
+ <div class="panel"><div class="ph"><b>قائمة اليوم</b><small>${l.length} مريض</small></div><div class="pb">`+(l.length?l.map(x=>`<div class="card"><div class="row"><b>${esc(pname(x.pid))}</b><span class="tag ${stl[x.st][1]}">${stl[x.st][0]}</span></div><small>وصل الساعة ${x.t}</small>
+ <div class="acts">${x.st==='wait'?`<button class="sm" onclick="setQ('${x.id}','in')">إدخال للطبيب</button>`:''}${x.st==='in'?`<button class="sm" onclick="setQ('${x.id}','done')">إنهاء الزيارة</button>`:''}<button class="sm del" onclick="delQ('${x.id}')">إزالة</button></div></div>`).join(''):'<div class="empty">لا يوجد مرضى في الانتظار اليوم</div>')+'</div></div>';
+}
+function setQ(id,st){db.queue.find(x=>x.id===id).st=st;save();render()}
+function delQ(id){db.queue=db.queue.filter(x=>x.id!==id);save();render()}
+
+function appts(){
+ const l=[...db.appts].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ return `<h2 class="pt">المواعيد</h2><p class="sub">حجز المواعيد ومتابعة حضور المرضى.</p>
+ <button class="main-btn" onclick="apptForm()">+ حجز موعد</button>
+ <div class="panel" style="margin-top:12px"><div class="ph"><b>كل المواعيد</b><small>${l.length} موعد</small></div><div class="pb">`+(l.length?l.map(a=>`<div class="card"><div class="row"><b>${esc(pname(a.pid))}</b><span class="tag ${a.st==='done'?'t-done':'t-wait'}">${a.st==='done'?'تم':'قادم'}</span></div><small>${a.date} — ${a.time||''}</small>${a.note?`<small>${esc(a.note)}</small>`:''}
+ <div class="acts">${a.st!=='done'?`<button class="sm" onclick="doneA('${a.id}')">تم الحضور</button>`:''}<button class="sm del" onclick="delA('${a.id}')">إلغاء الموعد</button></div></div>`).join(''):'<div class="empty">لا توجد مواعيد بعد</div>')+'</div></div>';
+}
+function apptForm(pid){
+ if(!db.patients.length){closeSheet();return toast('أضف مريضاً أولاً')}
+ openSheet(`<h2>حجز موعد</h2><label>المريض</label><select id="a_p">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+ <label>التاريخ</label><input id="a_d" type="date" value="${today()}"><label>الوقت</label><input id="a_t" type="time" value="10:00">
+ <label>ملاحظة</label><input id="a_n"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveA()">حفظ الموعد</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+}
+function saveA(){
+ const date=$('a_d').value;if(!date)return toast('اختر التاريخ');
+ db.appts.push({id:uid(),pid:$('a_p').value,date,time:$('a_t').value,note:$('a_n').value.trim(),st:'up'});
+ save();closeSheet();toast('تم حجز الموعد');go('appts');
+}
+function doneA(id){db.appts.find(a=>a.id===id).st='done';save();render()}
+function delA(id){if(confirm('إلغاء الموعد؟')){db.appts=db.appts.filter(a=>a.id!==id);save();render()}}
+
+function exp(){
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
+ a.download='ayadati-backup-'+today()+'.json';a.click();toast('تم تجهيز النسخة');
+}
+$('imp').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.patients))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. متابعة؟'))return;db=Object.assign({patients:[],queue:[],appts:[],n:0},d);save();render();toast('تم الاستيراد')}catch(x){toast('الملف غير صالح')}};
+ r.readAsText(f);e.target.value='';
+});
+render();
 </script>
 </body>
-  </html>
-  
+</html>
