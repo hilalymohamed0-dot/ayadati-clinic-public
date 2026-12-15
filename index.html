@@ -152,31 +152,35 @@ const owe=id=>db.visits.filter(v=>v.pid===id).reduce((t,v)=>t+Math.max((+v.fee||
 function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th><th>المتبقي</th></tr>${l.map(p=>{const o=owe(p.id);return `<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td><td style="color:${o?'var(--red)':'var(--green)'}">${o?o+' '+cur():'✓'}</td></tr>`}).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
 function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q)))}
 
-function patientForm(){
- openSheet(`<h2>إضافة مريض جديد</h2>
- <label>اسم المريض *</label><input id="f_name">
- <label>تاريخ الميلاد</label><input id="f_dob" type="date">
- <label>الجنس</label><select id="f_sex"><option value="">اختر</option><option>ذكر</option><option>أنثى</option></select>
- <label>الهاتف</label><input id="f_phone" type="tel" inputmode="tel">
- <label>العنوان</label><input id="f_addr">
- <label>الأمراض المزمنة</label><textarea id="f_chr"></textarea>
- <label>الحساسية</label><textarea id="f_alg"></textarea>
- <label>الأدوية المستمرة</label><textarea id="f_med"></textarea>
- <label>العمليات السابقة</label><textarea id="f_ops"></textarea>
- <label>ملاحظات</label><textarea id="f_note"></textarea>
- <div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="savePatient()">حفظ الملف</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+function patientForm(eid){
+ const p=eid?db.patients.find(x=>x.id===eid):{},v=k=>esc(p[k]??'');
+ openSheet(`<h2>${eid?'تعديل ملف المريض':'إضافة مريض جديد'}</h2>
+ <label>اسم المريض *</label><input id="f_name" value="${v('name')}">
+ <label>العمر (بالسنوات) *</label><input id="f_age" type="number" inputmode="numeric" min="0" value="${v('age')}">
+ <label>تاريخ الميلاد (اختياري)</label><input id="f_dob" type="date" value="${v('dob')}">
+ <label>الجنس *</label><select id="f_sex"><option value="">اختر</option>${['ذكر','أنثى'].map(x=>`<option ${p.sex===x?'selected':''}>${x}</option>`).join('')}</select>
+ <label>الهاتف</label><input id="f_phone" type="tel" inputmode="tel" value="${v('phone')}">
+ <label>العنوان</label><input id="f_addr" value="${v('addr')}">
+ <label>الأمراض المزمنة</label><textarea id="f_chr">${v('chr')}</textarea>
+ <label>الحساسية</label><textarea id="f_alg">${v('alg')}</textarea>
+ <label>الأدوية المستمرة</label><textarea id="f_med">${v('med')}</textarea>
+ <label>العمليات السابقة</label><textarea id="f_ops">${v('ops')}</textarea>
+ <label>ملاحظات</label><textarea id="f_note">${v('note')}</textarea>
+ <div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="savePatient('${eid||''}')">حفظ الملف</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
-function savePatient(){
+function savePatient(eid){
  const name=$('f_name').value.trim();if(!name)return toast('اكتب اسم المريض');
- db.n++;
- db.patients.unshift({id:uid(),mid:'P-'+String(db.n).padStart(4,'0'),name,phone:$('f_phone').value.trim(),dob:$('f_dob').value,sex:$('f_sex').value,addr:$('f_addr').value.trim(),ops:$('f_ops').value.trim(),chr:$('f_chr').value.trim(),alg:$('f_alg').value.trim(),med:$('f_med').value.trim(),note:$('f_note').value.trim()});
+ const age=$('f_age').value.trim(),sex=$('f_sex').value;if(age===''||+age<0)return toast('اكتب العمر');if(!sex)return toast('اختر الجنس');
+ const g=k=>$('f_'+k).value.trim(),d={name,age:+age,dob:$('f_dob').value,sex,phone:g('phone'),addr:g('addr'),chr:g('chr'),alg:g('alg'),med:g('med'),ops:g('ops'),note:g('note')};
+ if(eid)Object.assign(db.patients.find(x=>x.id===eid),d);
+ else{db.n++;db.patients.unshift({id:uid(),mid:'P-'+String(db.n).padStart(4,'0'),...d})}
  save();closeSheet();toast('تم حفظ الملف');render();
 }
 function pDetail(id){
  const p=db.patients.find(x=>x.id===id);if(!p)return;
  const f=(l,v)=>v?`<p><span>${l}</span>${esc(v)}</p>`:'';
- openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}</div>
- <div class="acts"><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm alt" onclick="secForm('visits','${id}')">زيارة</button><button class="sm alt" onclick="secForm('rx','${id}')">وصفة</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
+ openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}</div>
+ <div class="acts"><button class="sm alt" onclick="patientForm('${id}')">تعديل</button><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm alt" onclick="secForm('visits','${id}')">زيارة</button><button class="sm alt" onclick="secForm('rx','${id}')">وصفة</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
 }
 function delPatient(id){
  if(!confirm('حذف ملف المريض نهائياً؟'))return;
@@ -207,17 +211,20 @@ function appts(){
  return `<h2 class="pt">المواعيد</h2><p class="sub">حجز المواعيد ومتابعة حضور المرضى.</p>
  <button class="main-btn" onclick="apptForm()">+ حجز موعد</button>
  <div class="panel" style="margin-top:12px"><div class="ph"><b>كل المواعيد</b><small>${l.length} موعد</small></div><div class="pb">`+(l.length?l.map(a=>`<div class="card"><div class="row"><b>${esc(a.pid?pname(a.pid):a.name)}</b><span class="tag ${a.st==='done'?'t-done':'t-wait'}">${a.st==='done'?'تم':'قادم'}</span></div><small>${a.date} — ${a.time||''}</small>${a.note?`<small>${esc(a.note)}</small>`:''}
- <div class="acts">${a.st!=='done'?`<button class="sm" onclick="doneA('${a.id}')">تم الحضور</button>`:''}<button class="sm del" onclick="delA('${a.id}')">إلغاء الموعد</button></div></div>`).join(''):'<div class="empty">لا توجد مواعيد بعد</div>')+'</div></div>';
+ <div class="acts">${a.st!=='done'?`<button class="sm" onclick="doneA('${a.id}')">تم الحضور</button>`:''}<button class="sm alt" onclick="apptForm('','${a.id}')">تعديل</button><button class="sm del" onclick="delA('${a.id}')">إلغاء الموعد</button></div></div>`).join(''):'<div class="empty">لا توجد مواعيد بعد</div>')+'</div></div>';
 }
-function apptForm(pid){
- openSheet(`<h2>حجز موعد</h2><label>اسم المريض</label><input id="a_p" list="pl" value="${esc(pid?pname(pid):'')}" placeholder="اكتب الاسم أو اختر من المرضى"><datalist id="pl">${db.patients.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
- <label>التاريخ</label><input id="a_d" type="date" value="${today()}"><label>الوقت</label><input id="a_t" type="time" value="10:00">
- <label>ملاحظة</label><input id="a_n"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveA()">حفظ الموعد</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+function apptForm(pid,eid){
+ const a=eid?db.appts.find(x=>x.id===eid):null,nm=a?(a.pid?pname(a.pid):a.name):(pid?pname(pid):'');
+ openSheet(`<h2>${a?'تعديل الموعد':'حجز موعد'}</h2><label>اسم المريض *</label><input id="a_p" list="pl" value="${esc(nm)}" placeholder="اكتب الاسم أو اختر من المرضى"><datalist id="pl">${db.patients.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist>
+ <label>التاريخ *</label><input id="a_d" type="date" value="${a?a.date:today()}"><label>الوقت</label><input id="a_t" type="time" value="${a?(a.time||''):'10:00'}">
+ <label>ملاحظة</label><input id="a_n" value="${esc(a?(a.note||''):'')}"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveA('${eid||''}')">حفظ الموعد</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
-function saveA(){
+function saveA(eid){
  const date=$('a_d').value;if(!date)return toast('اختر التاريخ');
- const nm=$('a_p').value.trim();if(!nm)return toast('اكتب اسم المريض');const m=db.patients.find(p=>p.name===nm);db.appts.push({id:uid(),pid:m?m.id:'',name:nm,date,time:$('a_t').value,note:$('a_n').value.trim(),st:'up'});
- save();closeSheet();toast('تم حجز الموعد');go('appts');
+ const nm=$('a_p').value.trim();if(!nm)return toast('اكتب اسم المريض');const m=db.patients.find(p=>p.name===nm);
+ const d={pid:m?m.id:'',name:nm,date,time:$('a_t').value,note:$('a_n').value.trim()};
+ if(eid)Object.assign(db.appts.find(x=>x.id===eid),d);else db.appts.push({id:uid(),...d,st:'up'});
+ save();closeSheet();toast('تم الحفظ');go('appts');
 }
 function doneA(id){db.appts.find(a=>a.id===id).st='done';save();render()}
 function delA(id){if(confirm('إلغاء الموعد؟')){db.appts=db.appts.filter(a=>a.id!==id);save();render()}}
@@ -226,7 +233,7 @@ const cur=()=>db.set.cur||'';
 const sum=(a,f)=>a.filter(f).reduce((t,x)=>t+(+x.amt||0),0);
 const P=['pid','المريض','p'],D=['date','التاريخ','d'];
 const SEC={
- visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['cc'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a'],['fee','أجرة المعاينة','n'],['now','المقبوض الآن (اختياري)','n']],h:r=>(r.dx||r.cc||'')+(r.fee?' — الأجرة '+r.fee+' | مقبوض '+paidOf(r.id)+' | متبقي '+Math.max(r.fee-paidOf(r.id),0)+' '+cur():'')},
+ visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['rs','fee'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a'],['fee','أجرة المعاينة','n'],['now','المقبوض الآن (اختياري)','n']],h:r=>(r.dx||r.cc||'')+(r.fee?' — الأجرة '+r.fee+' | مقبوض '+paidOf(r.id)+' | متبقي '+Math.max(r.fee-paidOf(r.id),0)+' '+cur():'')},
  rx:{k:'rx',t:'الوصفات الطبية',add:'وصفة',req:['meds'],f:[P,D,['meds','اسم الدواء والجرعة (دواء في كل سطر)','a'],['dur','مدة العلاج','t'],['use','طريقة الاستخدام','a'],['ins','تعليمات إضافية','a']],h:r=>(r.meds||'').split('\n')[0]},
  labs:{k:'labs',t:'التحاليل والنتائج',add:'تحليل',req:['test'],f:[P,D,['test','التحليل المطلوب','t']],h:r=>r.test},
  exp:{k:'exps',t:'المصروفات',add:'مصروف',req:['item','amt'],f:[D,['item','البند','t'],['amt','المبلغ','n']],h:r=>r.amt+' '+cur()}
@@ -240,12 +247,12 @@ function secForm(t,pid,eid){
  const c=SEC[t];if(c.f[0][2]==='p'&&!db.patients.length)return toast('أضف مريضاً أولاً');
  const rec=eid?db[c.k].find(x=>x.id===eid):null,qi=!rec&&t==='visits'&&pid?db.queue.filter(x=>x.pid===pid&&x.date===today()&&x.v).pop():null,pre=rec||(qi?qi.v:{});
  if(rec)pid=rec.pid;
- openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(db.set.fee||''):''));return `<label>${l}</label>`+(ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+ openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(db.set.fee||''):''));return `<label>${l}${c.req.includes(k)?' *':''}</label>`+(ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
 function secSave(t,eid){
  const c=SEC[t],old=eid?db[c.k].find(x=>x.id===eid):null,r=old?{...old}:{id:uid()};
- c.f.forEach(([k,l,ty])=>{const v=$('s_'+k).value.trim();r[k]=ty==='n'?(+v||0):v});
- if(c.req.some(k=>!r[k]))return toast('أكمل الحقول المطلوبة');
+ c.f.forEach(([k,l,ty])=>{const v=$('s_'+k).value.trim();r[k]=ty==='n'?(v===''?'':(+v||0)):v});
+ if(c.req.some(k=>k==='fee'?r[k]==='':!r[k]))return toast(c.req.includes('fee')?'أكمل الحقول المطلوبة (*) — الأجرة اكتب 0 إذا مجانية':'أكمل الحقول المطلوبة (*)');
  let now=0;if(t==='visits'){now=r.now||0;delete r.now;const fee=+r.fee||0,pd=old?paidOf(old.id):0;if(now>0&&now>fee-pd)return toast('المقبوض أكبر من المتبقي — تأكد من الأجرة')}
  if(old){r.ed=(r.ed||0)+1;r.edAt=today();Object.assign(old,r)}else db[c.k].unshift(r);
  if(now>0){db.rn=(db.rn||0)+1;db.pays.unshift({id:uid(),vid:r.id,pid:r.pid,date:r.date,amt:now,note:'',rno:'R-'+String(db.rn).padStart(4,'0')})}
