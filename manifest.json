@@ -1,12 +1,13 @@
+
 {
   "background_color": "#0e1e65",
   "dir": "rtl",
   "display": "standalone",
   "name": "عيادتي",
   "orientation": "any",
-  "scope": "/.",
+  "scope": "./",
   "short_name": "عيادتي",
-  "start_url": "/",
+  "start_url": "./",
   "theme_color": "#53c0ff",
   "id": "com.ayadati.clinic",
   "description": "نظام متكامل لإدارة العيادات الطبية وتنظيم المرضى والزيارات والحسابات.",
