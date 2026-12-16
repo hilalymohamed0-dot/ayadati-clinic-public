@@ -8,12 +8,10 @@
   "short_name": "عيادتي",
   "start_url": "./",
   "theme_color": "#53c0ff",
-  "id": "com.ayadati.clinic",
+  "id": "./",
   "description": "نظام متكامل لإدارة العيادات الطبية وتنظيم المرضى والزيارات والحسابات.",
   "lang": "ar",
-  "categories": [
-    "medical"
-  ],
+  "categories": ["medical"],
   "icons": [
     {
       "src": "./icon-192.png",
