@@ -71,14 +71,12 @@ button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
 #drawer button.it.on{background:var(--mint);color:var(--g)}
 .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;display:none;z-index:40}
 </style>
-
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#168a7d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-
 </head>
 <body>
 <header>
@@ -375,16 +373,7 @@ function secDel(t,id){const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k];if
 function printRx(id){
  const r=db.rx.find(x=>x.id===id);if(!r)return;
  const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
- w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>وصفة طبية</title></head><body style="font-family:Tahoma,sans-serif;padding:26px"><h2>${esc(db.set.clinic||'عيادتي')}</h2><p>${esc(db.set.doctor||'')}</p><hr><p>المريض: <b>${esc(pname(r.pid))}</b> &nbsp; التاريخ: ${r.date||''}</p><h3>℞</h3><pre style="font-family:inherit;font-size:18px;white-space:pre-wrap">${esc(r.meds)}</pre><p>مدة العلاج: ${esc(r.dur||'—')}</p><p style="white-space:pre-wrap">طريقة الاستخدام: ${esc(r.use||'—')}</p><p style="white-space:pre-wrap">${esc(r.ins||'')}</p>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(err => console.error('PWA service worker:', err));
-  });
-}
-</script>
-
-</body></html>`);
+ w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>وصفة طبية</title></head><body style="font-family:Tahoma,sans-serif;padding:26px"><h2>${esc(db.set.clinic||'عيادتي')}</h2><p>${esc(db.set.doctor||'')}</p><hr><p>المريض: <b>${esc(pname(r.pid))}</b> &nbsp; التاريخ: ${r.date||''}</p><h3>℞</h3><pre style="font-family:inherit;font-size:18px;white-space:pre-wrap">${esc(r.meds)}</pre><p>مدة العلاج: ${esc(r.dur||'—')}</p><p style="white-space:pre-wrap">طريقة الاستخدام: ${esc(r.use||'—')}</p><p style="white-space:pre-wrap">${esc(r.ins||'')}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
 const paidOf=id=>sum(db.finance.pays,x=>x.vid===id);
@@ -445,6 +434,15 @@ $('imp').addEventListener('change',e=>{
  r.readAsText(f);e.target.value='';
 });
 showLogin();startAuth();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (err) {
+      console.error('PWA service worker registration failed:', err);
+    });
+  });
+}
 </script>
 </body>
 </html>
