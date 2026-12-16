@@ -88,8 +88,30 @@ button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
 const KEY='ayadati_v2';
 let db={patients:[],queue:[],appts:[],n:0};
 try{const s=localStorage.getItem(KEY);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){}
-function norm(){['visits','rx','labs','pays','exps'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});if(!db.set)db.set={}}norm();
+let schemaMigrated=false;
+function norm(){
+ ['visits','rx','labs'].forEach(k=>{if(!Array.isArray(db[k]))db[k]=[]});
+ if(!db.set||typeof db.set!=='object')db.set={};
+ if(!db.finance||typeof db.finance!=='object')db.finance={visitFees:[],pays:[],exps:[],settings:{}};
+ const f=db.finance;
+ ['visitFees','pays','exps'].forEach(k=>{if(!Array.isArray(f[k]))f[k]=[]});
+ if(!f.settings||typeof f.settings!=='object')f.settings={};
+ // One-time migration: move money fields out of medical visit records.
+ db.visits.forEach(v=>{
+   if(Object.prototype.hasOwnProperty.call(v,'fee')){
+     if(!f.visitFees.some(x=>x.vid===v.id))f.visitFees.push({vid:v.id,pid:v.pid,date:v.date,fee:+v.fee||0});
+     delete v.fee; schemaMigrated=true;
+   }
+   if(Object.prototype.hasOwnProperty.call(v,'now')){delete v.now;schemaMigrated=true;}
+ });
+ if(Array.isArray(db.pays)){if(db.pays.length)f.pays.push(...db.pays);delete db.pays;schemaMigrated=true;}
+ if(Array.isArray(db.exps)){if(db.exps.length)f.exps.push(...db.exps);delete db.exps;schemaMigrated=true;}
+ if(db.set.cur!==undefined){if(f.settings.cur===undefined)f.settings.cur=db.set.cur;delete db.set.cur;schemaMigrated=true;}
+ if(db.set.fee!==undefined){if(f.settings.fee===undefined)f.settings.fee=db.set.fee;delete db.set.fee;schemaMigrated=true;}
+}
+norm();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ على هذا الجهاز')}};
+if(schemaMigrated)save();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toISOString().slice(0,10);
@@ -117,7 +139,7 @@ function render(){
  $('app').innerHTML=(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
  window.scrollTo(0,0);
 }
-const notice='<div class="note">نسخة تجريبية: الحفظ محلي على هذا الجهاز فقط. لا توجد مزامنة أو حماية حسابات حالياً. لا تدخل بيانات مرضى حقيقية.</div>';
+const notice='<div class="note">تنبيه أمني: هذه نسخة محلية تجريبية بلا تسجيل دخول أو مزامنة Firebase حتى الآن. لا تدخل بيانات مرضى حقيقية.</div>';
 function soon(){return `<h2 class="pt">${names[tab]}</h2><div class="panel"><div class="empty">هذا القسم قيد التطوير.</div></div>`}
 
 function home(){
@@ -129,8 +151,7 @@ function home(){
  <div class="grid">
  <div class="stat"><span>إجمالي المرضى</span><b>${db.patients.length}</b></div>
  <div class="stat"><span>بانتظار الطبيب</span><b>${db.patients.length||db.queue.length?w:'—'}</b></div>
- <div class="stat"><span>مواعيد قادمة</span><b>${db.appts.length?up:'—'}</b></div>
- <div class="stat"><span>مقبوضات اليوم</span><b>${db.pays.length?sum(db.pays,x=>x.date===td)+' '+cur():'—'}</b></div></div>
+ <div class="stat"><span>مواعيد قادمة</span><b>${db.appts.length?up:'—'}</b></div></div>
  <div class="panel"><div class="ph"><b>آخر ملفات المرضى</b><small>الأحدث</small></div>
  <table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>
  ${rec.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>
@@ -148,8 +169,7 @@ function patients(){
  <button class="alt" onclick="exp()">تصدير نسخة احتياطية</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div>
  <div class="panel"><div class="ph"><b>قائمة المرضى</b><small id="cnt">${db.patients.length} مريض</small></div><div id="plist">${plist(l)}</div></div>`;
 }
-const owe=id=>db.visits.filter(v=>v.pid===id).reduce((t,v)=>t+Math.max((+v.fee||0)-paidOf(v.id),0),0);
-function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th><th>المتبقي</th></tr>${l.map(p=>{const o=owe(p.id);return `<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td><td style="color:${o?'var(--red)':'var(--green)'}">${o?o+' '+cur():'✓'}</td></tr>`}).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
+function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
 function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q)))}
 
 function patientForm(eid){
@@ -234,38 +254,37 @@ function saveA(eid){
 function doneA(id){db.appts.find(a=>a.id===id).st='done';save();render()}
 function delA(id){if(confirm('إلغاء الموعد؟')){db.appts=db.appts.filter(a=>a.id!==id);save();render()}}
 
-const cur=()=>db.set.cur||'';
+const cur=()=>db.finance.settings.cur||'';
+const feeOf=id=>{const x=db.finance.visitFees.find(v=>v.vid===id);return x?+x.fee||0:0};
 const sum=(a,f)=>a.filter(f).reduce((t,x)=>t+(+x.amt||0),0);
 const P=['pid','المريض','p'],D=['date','التاريخ','d'];
 const SEC={
- visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['rs','fee'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a'],['fee','أجرة المعاينة','n'],['now','المقبوض الآن (اختياري)','n']],h:r=>(r.dx||r.cc||'')+(r.fee?' — الأجرة '+r.fee+' | مقبوض '+paidOf(r.id)+' | متبقي '+Math.max(r.fee-paidOf(r.id),0)+' '+cur():'')},
+ visits:{k:'visits',t:'الزيارات الطبية',add:'زيارة',req:['rs'],f:[P,D,['rs','سبب الزيارة','t'],['bp','الضغط (مثال 120/80)','t'],['tp','الحرارة','t'],['pl','النبض','t'],['wt','الوزن (كغ)','t'],['ht','الطول (سم)','t'],['cc','الشكوى','a'],['ex','الفحص السريري','a'],['dx','التشخيص','t'],['tx','الخطة العلاجية','a']],h:r=>(r.dx||r.cc||'')},
  rx:{k:'rx',t:'الوصفات الطبية',add:'وصفة',req:['meds'],f:[P,D,['meds','اسم الدواء والجرعة (دواء في كل سطر)','a'],['dur','مدة العلاج','t'],['use','طريقة الاستخدام','a'],['ins','تعليمات إضافية','a']],h:r=>(r.meds||'').split('\n')[0]},
  labs:{k:'labs',t:'التحاليل والنتائج',add:'تحليل',req:['test'],f:[P,D,['test','التحليل المطلوب','t']],h:r=>r.test},
  exp:{k:'exps',t:'المصروفات',add:'مصروف',req:['item','amt'],f:[D,['item','البند','t'],['amt','المبلغ','n']],h:r=>r.amt+' '+cur()}
 };
 function sec(t){
- const c=SEC[t],l=[...db[c.k]].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k],l=[...bucket].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  return `<h2 class="pt">${c.t}</h2><button class="main-btn" onclick="secForm('${t}')">+ إضافة ${c.add}</button>
- <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>`<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):r.item)}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small><div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}${t==='visits'&&(+r.fee||0)>paidOf(r.id)?`<button class="sm" onclick="payForm('${r.id}')">تسديد المتبقي</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
+ <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>`<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):r.item)}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small><div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
 }
 function secForm(t,pid,eid){
- const c=SEC[t];if(c.f[0][2]==='p'&&!db.patients.length)return toast('أضف مريضاً أولاً');
- const rec=eid?db[c.k].find(x=>x.id===eid):null,qi=!rec&&t==='visits'&&pid?db.queue.filter(x=>x.pid===pid&&x.date===today()&&x.v).pop():null,pre=rec||(qi?qi.v:{});
+ const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k];if(c.f[0][2]==='p'&&!db.patients.length)return toast('أضف مريضاً أولاً');
+ const rec=eid?bucket.find(x=>x.id===eid):null,qi=!rec&&t==='visits'&&pid?db.queue.filter(x=>x.pid===pid&&x.date===today()&&x.v).pop():null,pre=rec||(qi?qi.v:{});
  if(rec)pid=rec.pid;
- openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(db.set.fee||''):''));return `<label>${l}${c.req.includes(k)?' *':''}</label>`+(ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+ openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(rec?feeOf(rec.id):(db.finance.settings.fee||'')):''));return `<label>${l}${c.req.includes(k)?' *':''}</label>`+(ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
 function secSave(t,eid){
- const c=SEC[t],old=eid?db[c.k].find(x=>x.id===eid):null,r=old?{...old}:{id:uid()};
+ const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k],old=eid?bucket.find(x=>x.id===eid):null,r=old?{...old}:{id:uid()};
  c.f.forEach(([k,l,ty])=>{const v=$('s_'+k).value.trim();r[k]=ty==='n'?(v===''?'':(+v||0)):v});
  if(c.req.some(k=>k==='fee'?r[k]==='':!r[k]))return toast(c.req.includes('fee')?'أكمل الحقول المطلوبة (*) — الأجرة اكتب 0 إذا مجانية':'أكمل الحقول المطلوبة (*)');
- let now=0;if(t==='visits'){now=r.now||0;delete r.now;const fee=+r.fee||0,pd=old?paidOf(old.id):0;if(now>0&&now>fee-pd)return toast('المقبوض أكبر من المتبقي — تأكد من الأجرة')}
- if(old){r.ed=(r.ed||0)+1;r.edAt=today();Object.assign(old,r)}else db[c.k].unshift(r);
- if(now>0){db.rn=(db.rn||0)+1;db.pays.unshift({id:uid(),vid:r.id,pid:r.pid,date:r.date,amt:now,note:'',rno:'R-'+String(db.rn).padStart(4,'0')})}
+ if(old){r.ed=(r.ed||0)+1;r.edAt=today();Object.assign(old,r)}else bucket.unshift(r);
  save();closeSheet();toast('تم الحفظ');render();
 }
 const stt=(t,r)=>t==='visits'?(r.ap?['معتمدة','t-done']:['مسودة','t-wait']):t==='labs'?(r.ap?['معتمد','t-done']:r.res?['بانتظار الاعتماد','t-wait']:['مطلوب','t-wait']):[r.date||'','t-in'];
 const vit=v=>[v.bp&&'ضغط '+v.bp,v.tp&&'حرارة '+v.tp,v.pl&&'نبض '+v.pl,v.wt&&'وزن '+v.wt,v.ht&&'طول '+v.ht].filter(Boolean).join(' — ');
-function hist(id){const v=db.visits.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')),fee=v.reduce((t,x)=>t+(+x.fee||0),0),pd=v.reduce((t,x)=>t+paidOf(x.id),0),u=' '+cur();return (fee?`<p><span>الحساب المالي</span>الأجور ${fee+u} — المقبوض ${pd+u} — المتبقي ${Math.max(fee-pd,0)+u}</p>`:'')+(v.length?`<div style="margin-top:12px"><b>الزيارات والحسابات (${v.length})</b>${v.map(x=>{const f=+x.fee||0,paid=paidOf(x.id),r=Math.max(f-paid,0);return `<div class="card" style="margin-top:8px"><b>${esc(x.date||'')}</b><div style="font-size:13px;margin:5px 0;color:var(--muted)">${esc(x.dx||x.cc||'زيارة طبية')}</div>${f?`<div style="font-size:13px">الأجرة: ${f+u} — المقبوض: ${paid+u} — المتبقي: <b style="color:${r?'var(--red)':'var(--green)'}">${r+u}</b></div>`:'<small>لا توجد أجرة مسجلة</small>'}${r?`<div class="acts"><button class="sm" onclick="payForm('${x.id}')">تسديد المتبقي</button></div>`:''}</div>`}).join('')}</div>`:'<p>لا توجد زيارات مسجلة</p>')}
+function hist(id){const v=db.visits.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));return v.length?`<div style="margin-top:12px"><b>السجل الطبي للزيارات (${v.length})</b>${v.map(x=>`<div class="card" style="margin-top:8px"><b>${esc(x.date||'')}</b><div style="font-size:13px;margin:5px 0;color:var(--muted)">${esc(x.dx||x.cc||x.rs||'زيارة طبية')}</div></div>`).join('')}</div>`:'<p>لا توجد زيارات مسجلة</p>'}
 function approve(t,id){const r=db[SEC[t].k].find(x=>x.id===id);if(t==='labs'&&(!r.res||!r.itp))return toast('أدخل النتيجة وتفسير الطبيب أولاً');if(t==='visits'&&!r.dx)return toast('اكتب التشخيص أولاً (تعديل)');r.ap=true;r.apAt=today();save();render();toast('تم الاعتماد')}
 function qVitals(id){
  const x=db.queue.find(y=>y.id===id),v=x.v||{};
@@ -287,55 +306,59 @@ async function saveLab(id){
  l.res=$('l_r').value.trim();l.itp=$('l_i').value.trim();save();closeSheet();toast('تم الحفظ');render();
 }
 function secView(t,id){
- const c=SEC[t],r=db[c.k].find(x=>x.id===id);if(!r)return;
+ const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k],r=bucket.find(x=>x.id===id);if(!r)return;
  openSheet(`<div class="det"><h2>${c.t}</h2>`+c.f.map(([k,l,ty])=>r[k]?`<p style="white-space:pre-wrap"><span>${l}</span>${esc(ty==='p'?pname(r[k]):r[k])}</p>`:'').join('')+(t==='labs'?`<p style="white-space:pre-wrap"><span>النتيجة</span>${esc(r.res||'لم تُدخل بعد')}</p><p style="white-space:pre-wrap"><span>تفسير الطبيب</span>${esc(r.itp||'—')}</p><div id="lf"></div>`:'')+'</div>');if(t==='labs')labFiles(r);
 }
-function secDel(t,id){const c=SEC[t];if(confirm('حذف هذا السجل؟')){db[c.k]=db[c.k].filter(x=>x.id!==id);save();render()}}
+function secDel(t,id){const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k];if(t==='visits'&&(feeOf(id)>0||paidOf(id)>0))return toast('لا يمكن حذف زيارة لها أجرة أو دفعات مسجلة؛ حفاظاً على السجل المالي');if(confirm('حذف هذا السجل؟')){if(t==='exp')db.finance.exps=bucket.filter(x=>x.id!==id);else db[c.k]=bucket.filter(x=>x.id!==id);if(t==='visits')db.finance.visitFees=db.finance.visitFees.filter(x=>x.vid!==id);save();render()}}
 function printRx(id){
  const r=db.rx.find(x=>x.id===id);if(!r)return;
  const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>وصفة طبية</title></head><body style="font-family:Tahoma,sans-serif;padding:26px"><h2>${esc(db.set.clinic||'عيادتي')}</h2><p>${esc(db.set.doctor||'')}</p><hr><p>المريض: <b>${esc(pname(r.pid))}</b> &nbsp; التاريخ: ${r.date||''}</p><h3>℞</h3><pre style="font-family:inherit;font-size:18px;white-space:pre-wrap">${esc(r.meds)}</pre><p>مدة العلاج: ${esc(r.dur||'—')}</p><p style="white-space:pre-wrap">طريقة الاستخدام: ${esc(r.use||'—')}</p><p style="white-space:pre-wrap">${esc(r.ins||'')}</p></body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
-const paidOf=id=>sum(db.pays,x=>x.vid===id);
+const paidOf=id=>sum(db.finance.pays,x=>x.vid===id);
 function accounts(){
  const vs=[...db.visits].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),u=' '+cur();
- const rem=v=>Math.max((+v.fee||0)-paidOf(v.id),0),due=vs.reduce((t,v)=>t+rem(v),0);
- const pays=[...db.pays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,20);
- return `<h2 class="pt">الحسابات والإيرادات</h2><p class="sub">أجرة كل معاينة، المقبوض، والمتبقي.</p>
- <div class="grid"><div class="stat"><span>مقبوضات اليوم</span><b>${sum(db.pays,x=>x.date===today())+u}</b></div><div class="stat"><span>المتبقي على المرضى</span><b>${due+u}</b></div></div>
- <div class="panel"><div class="ph"><b>المعاينات</b><small>${vs.length}</small></div><div class="pb">`+(vs.length?vs.map(v=>{const f=+v.fee||0,pd=paidOf(v.id),r=rem(v);return `<div class="card"><div class="row"><b>${esc(pname(v.pid))}</b><span class="tag ${r?'t-wait':'t-done'}">${r?'متبقي '+r+u:(f?'مدفوعة':'بدون أجرة')}</span></div><small>${v.date||''} — الأجرة ${f+u} — المقبوض ${pd+u}</small>${r?`<div class="acts"><button class="sm" onclick="payForm('${v.id}')">تسديد المتبقي</button></div>`:''}</div>`}).join(''):'<div class="empty">سجّل زيارة بأجرة لتظهر هنا</div>')+`</div></div>
+ const rem=v=>Math.max(feeOf(v.id)-paidOf(v.id),0),due=vs.reduce((t,v)=>t+rem(v),0);
+ const pays=[...db.finance.pays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,20);
+ return `<h2 class="pt">الحسابات والإيرادات</h2><p class="sub">أجرة كل معاينة، المقبوض، والمتبقي.</p><div class="panel"><div class="ph"><b>إعدادات الحسابات</b></div><div class="pb"><label>العملة</label><input id="fin_u" value="${esc(db.finance.settings.cur||'')}" placeholder="مثال: ل.س أو د.أ"><label>أجرة المعاينة الافتراضية</label><input id="fin_f" type="number" min="0" inputmode="decimal" value="${esc(db.finance.settings.fee||'')}"><button class="full" onclick="saveFinanceSet()">حفظ إعدادات الحسابات</button></div></div>
+ <div class="grid"><div class="stat"><span>مقبوضات اليوم</span><b>${sum(db.finance.pays,x=>x.date===today())+u}</b></div><div class="stat"><span>المتبقي على المرضى</span><b>${due+u}</b></div></div>
+ <div class="panel"><div class="ph"><b>المعاينات</b><small>${vs.length}</small></div><div class="pb">`+(vs.length?vs.map(v=>{const f=feeOf(v.id),pd=paidOf(v.id),r=rem(v);return `<div class="card"><div class="row"><b>${esc(pname(v.pid))}</b><span class="tag ${r?'t-wait':'t-done'}">${r?'متبقي '+r+u:(f?'مدفوعة':'بدون أجرة')}</span></div><small>${v.date||''} — الأجرة ${f+u} — المقبوض ${pd+u}</small>${!f?`<div class="acts"><button class="sm" onclick="feeForm('${v.id}')">تحديد الأجرة</button></div>`:r?`<div class="acts"><button class="sm" onclick="payForm('${v.id}')">تسديد المتبقي</button></div>`:''}</div>`}).join(''):'<div class="empty">سجّل زيارة بأجرة لتظهر هنا</div>')+`</div></div>
  <div class="panel"><div class="ph"><b>آخر الدفعات والإيصالات</b><small>${pays.length}</small></div><div class="pb">`+(pays.length?pays.map(x=>`<div class="card"><div class="row"><b>${esc(pname(x.pid))}</b><span class="tag t-done">${x.amt+u}</span></div><small>${x.date||''} ${x.rno?'— إيصال '+x.rno:''}</small><div class="acts"><button class="sm" onclick="printRc('${x.id}')">طباعة إيصال</button><button class="sm del" onclick="secDelPay('${x.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد دفعات</div>')+'</div></div>';
 }
+
+function feeForm(vid){const v=db.visits.find(x=>x.id===vid);if(!v)return;openSheet(`<h2>تحديد أجرة المعاينة</h2><p class="sub">${esc(pname(v.pid))} — ${esc(v.date||'')}</p><label>الأجرة</label><input id="fee_a" type="number" min="0" inputmode="decimal" value="${feeOf(vid)||db.finance.settings.fee||''}"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveFee('${vid}')">حفظ الأجرة</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`)}
+function saveFee(vid){const v=db.visits.find(x=>x.id===vid),fee=+$('fee_a').value;if(!v||fee<0||$('fee_a').value.trim()==='')return toast('أدخل أجرة صحيحة');if(fee<paidOf(vid))return toast('الأجرة لا يمكن أن تكون أقل من المقبوض');let x=db.finance.visitFees.find(y=>y.vid===vid);if(x)x.fee=fee;else db.finance.visitFees.push({vid,pid:v.pid,date:v.date,fee});save();closeSheet();toast('تم حفظ الأجرة');render()}
 function payForm(vid){
- const v=db.visits.find(x=>x.id===vid),r=Math.max((+v.fee||0)-paidOf(vid),0);
+ const v=db.visits.find(x=>x.id===vid),r=Math.max(feeOf(v.id)-paidOf(vid),0);
  openSheet(`<h2>تسجيل دفعة</h2><p class="sub">${esc(pname(v.pid))} — المتبقي ${r} ${cur()}</p><label>المبلغ</label><input id="p_a" type="number" inputmode="decimal" value="${r}"><label>التاريخ</label><input id="p_d" type="date" value="${today()}"><label>ملاحظة</label><input id="p_n"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="savePay('${vid}')">حفظ وإصدار إيصال</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
 function savePay(vid){
- const v=db.visits.find(x=>x.id===vid),r=Math.max((+v.fee||0)-paidOf(vid),0),a=+$('p_a').value;
+ const v=db.visits.find(x=>x.id===vid),r=Math.max(feeOf(v.id)-paidOf(vid),0),a=+$('p_a').value;
  if(!(a>0))return toast('اكتب مبلغاً صحيحاً');if(a>r)return toast('المبلغ أكبر من المتبقي');
  db.rn=(db.rn||0)+1;
- db.pays.unshift({id:uid(),vid,pid:v.pid,date:$('p_d').value||today(),amt:a,note:$('p_n').value.trim(),rno:'R-'+String(db.rn).padStart(4,'0')});
+ db.finance.pays.unshift({id:uid(),vid,pid:v.pid,date:$('p_d').value||today(),amt:a,note:$('p_n').value.trim(),rno:'R-'+String(db.rn).padStart(4,'0')});
  save();closeSheet();toast('تم تسجيل الدفعة');render();
 }
 function printRc(id){
- const x=db.pays.find(y=>y.id===id);if(!x)return;const v=db.visits.find(z=>z.id===x.vid),u=' '+cur(),f=v?+v.fee||0:0,pd=v?paidOf(v.id):0;
+ const x=db.finance.pays.find(y=>y.id===id);if(!x)return;const v=db.visits.find(z=>z.id===x.vid),u=' '+cur(),f=v?feeOf(v.id):0,pd=v?paidOf(v.id):0;
  const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>إيصال</title></head><body style="font-family:Tahoma,sans-serif;padding:26px"><h2>${esc(db.set.clinic||'عيادتي')}</h2><p>${esc(db.set.doctor||'')}</p><hr><h3>إيصال قبض ${x.rno||''}</h3><p>التاريخ: ${x.date}</p><p>المريض: <b>${esc(pname(x.pid))}</b></p><p>المبلغ المقبوض: <b>${x.amt+u}</b></p>${v?`<p>أجرة المعاينة: ${f+u}</p><p>إجمالي المقبوض: ${pd+u}</p><p>المتبقي: ${Math.max(f-pd,0)+u}</p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}</body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
-function secDelPay(id){if(confirm('حذف هذه الدفعة؟')){db.pays=db.pays.filter(x=>x.id!==id);save();render()}}
+function secDelPay(id){if(confirm('حذف هذه الدفعة؟')){db.finance.pays=db.finance.pays.filter(x=>x.id!==id);save();render()}}
 function reports(){
- const m=today().slice(0,7),inM=x=>(x.date||'').startsWith(m),inc=sum(db.pays,inM),ex=sum(db.exps,inM),u=' '+cur();
+ const m=today().slice(0,7),inM=x=>(x.date||'').startsWith(m),inc=sum(db.finance.pays,inM),ex=sum(db.finance.exps,inM),u=' '+cur();
  const st=(a,b)=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`;
- return `<h2 class="pt">التقارير</h2><p class="sub">ملخص شهر ${m}.</p><div class="grid">${st('زيارات الشهر',db.visits.filter(inM).length)}${st('أجور المعاينات',db.visits.filter(inM).reduce((t,v)=>t+(+v.fee||0),0)+u)}${st('المقبوض (الإيرادات)',inc+u)}${st('المتبقي على المرضى',db.visits.reduce((t,v)=>t+Math.max((+v.fee||0)-paidOf(v.id),0),0)+u)}${st('المصروفات',ex+u)}${st('صافي الدخل',(inc-ex)+u)}${st('مقبوضات اليوم',sum(db.pays,x=>x.date===today())+u)}${st('إجمالي المرضى',db.patients.length)}</div>`;
+ return `<h2 class="pt">التقارير</h2><p class="sub">ملخص شهر ${m}.</p><div class="grid">${st('زيارات الشهر',db.visits.filter(inM).length)}${st('أجور المعاينات',db.visits.filter(inM).reduce((t,v)=>t+feeOf(v.id),0)+u)}${st('المقبوض (الإيرادات)',inc+u)}${st('المتبقي على المرضى',db.visits.reduce((t,v)=>t+Math.max(feeOf(v.id)-paidOf(v.id),0),0)+u)}${st('المصروفات',ex+u)}${st('صافي الدخل',(inc-ex)+u)}${st('مقبوضات اليوم',sum(db.finance.pays,x=>x.date===today())+u)}${st('إجمالي المرضى',db.patients.length)}</div>`;
 }
 function settings(){
- return `<h2 class="pt">الإعدادات</h2><div class="panel"><div class="pb"><label style="margin-top:0">اسم العيادة</label><input id="st_c" value="${esc(db.set.clinic||'')}"><label>اسم الطبيب</label><input id="st_d" value="${esc(db.set.doctor||'')}"><label>أجرة المعاينة الافتراضية</label><input id="st_f" type="number" inputmode="decimal" value="${esc(db.set.fee||'')}"><label>العملة</label><input id="st_u" value="${esc(db.set.cur||'')}" placeholder="مثال: ل.س أو د.أ"><button class="full" onclick="saveSet()">حفظ الإعدادات</button></div></div>
+ return `<h2 class="pt">الإعدادات العامة</h2><div class="panel"><div class="pb"><label style="margin-top:0">اسم العيادة</label><input id="st_c" value="${esc(db.set.clinic||'')}"><label>اسم الطبيب</label><input id="st_d" value="${esc(db.set.doctor||'')}"><button class="full" onclick="saveSet()">حفظ الإعدادات العامة</button></div></div>
  <div class="panel"><div class="ph"><b>النسخ الاحتياطي</b></div><div class="pb"><div class="tools" style="margin:0"><button class="alt" onclick="exp()">تصدير نسخة</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div><button class="full del" onclick="wipe()">حذف كل البيانات</button></div></div>`;
 }
-function saveSet(){db.set={clinic:$('st_c').value.trim(),doctor:$('st_d').value.trim(),cur:$('st_u').value.trim(),fee:+$('st_f').value||0};save();toast('تم حفظ الإعدادات');render()}
-function wipe(){if(confirm('سيتم حذف كل البيانات نهائياً. متأكد؟')){db={patients:[],queue:[],appts:[],n:0};norm();save();render();toast('تم الحذف')}}
+function saveSet(){db.set={clinic:$('st_c').value.trim(),doctor:$('st_d').value.trim()};save();toast('تم حفظ الإعدادات العامة');render()}
+function saveFinanceSet(){db.finance.settings={...db.finance.settings,cur:$('fin_u').value.trim(),fee:+$('fin_f').value||0};save();toast('تم حفظ إعدادات الحسابات');render()}
+function wipe(){if(confirm('سيتم حذف كل البيانات نهائياً. متأكد؟')){db={patients:[],queue:[],appts:[],visits:[],rx:[],labs:[],finance:{visitFees:[],pays:[],exps:[],settings:{}},set:{},n:0};norm();save();render();toast('تم الحذف')}}
 
 function exp(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
