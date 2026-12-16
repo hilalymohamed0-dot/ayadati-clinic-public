@@ -180,7 +180,12 @@ function pDetail(id){
  const p=db.patients.find(x=>x.id===id);if(!p)return;
  const f=(l,v)=>v?`<p><span>${l}</span>${esc(v)}</p>`:'';
  openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}</div>
+ ${patientLabsBlock(id)}
  <div class="acts"><button class="sm alt" onclick="patientForm('${id}')">تعديل</button><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm alt" onclick="secForm('visits','${id}')">زيارة</button><button class="sm alt" onclick="secForm('rx','${id}')">وصفة</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
+}
+function patientLabsBlock(id){
+ const ls=db.labs.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ return `<div class="panel" style="margin-top:14px"><div class="ph"><b>التحاليل والنتائج</b><small>${ls.length} تحليل</small></div><div class="pb">${ls.length?ls.map(l=>`<div class="card"><div class="row"><b>${esc(l.test||'تحليل')}</b><span class="tag ${stt('labs',l)[1]}">${stt('labs',l)[0]}</span></div><small>${esc(l.date||'')}</small><p style="white-space:pre-wrap;margin:8px 0"><b>النتيجة:</b> ${esc(l.res||'لم تُدخل النتيجة بعد')}</p><p style="white-space:pre-wrap;margin:8px 0"><b>تفسير الطبيب:</b> ${esc(l.itp||'لم يُضف التفسير بعد')}</p><div class="acts"><button class="sm alt" onclick="secView('labs','${l.id}')">عرض التفاصيل</button>${!l.res||!l.itp?`<button class="sm" onclick="labRes('${l.id}')">إكمال النتيجة</button>`:''}</div></div>`).join(''):'<div class="empty">لا توجد تحاليل مسجلة لهذا المريض</div>'}<button class="alt full" style="margin-top:10px" onclick="secForm('labs','${id}')">+ إضافة تحليل جديد</button></div></div>`;
 }
 function delPatient(id){
  if(!confirm('حذف ملف المريض نهائياً؟'))return;
