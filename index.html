@@ -75,7 +75,7 @@ button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
 <body>
 <header>
  <div class="hl"><button id="menuBtn" onclick="menu(1)" aria-label="القائمة">☰</button><h1 id="ttl">لوحة القيادة</h1></div>
- <span class="pill" id="net">متصل بالإنترنت</span>
+ <div style="display:flex;align-items:center;gap:8px"><span id="whoami" class="pill" style="display:none"></span><span class="pill" id="net">متصل بالإنترنت</span><button id="logoutBtn" class="alt sm" style="display:none" onclick="logout()">خروج</button></div>
 </header>
 <main id="app"></main>
 <div id="ov" onclick="menu(0)"></div>
@@ -83,8 +83,51 @@ button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
 <div class="sheet" id="sheet"><div id="sheetBody"></div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="imp" accept=".json" hidden>
-
+<div id="authGate" style="position:fixed;inset:0;z-index:100;background:#f3f6f8;display:flex;align-items:center;justify-content:center;padding:20px">
+ <form id="loginForm" style="width:100%;max-width:420px;background:#fff;border:1px solid #e3ebea;border-radius:24px;padding:24px;box-shadow:0 12px 40px rgba(20,50,50,.08)">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px"><div class="logo">ع</div><div><h2 style="font-size:23px">عيادتي</h2><small style="color:#7a8f92">تسجيل الدخول إلى عيادتي</small></div></div>
+  <label for="authEmail">البريد الإلكتروني</label><input id="authEmail" type="email" autocomplete="username" required placeholder="أدخل البريد المسجل">
+  <label for="authPass">كلمة المرور</label><input id="authPass" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+  <button id="authSubmit" type="submit" class="full">تسجيل الدخول</button>
+  <p id="authMsg" role="alert" style="margin-top:12px;color:#c0392b;font-size:13px;line-height:1.7"></p>
+  <small style="display:block;color:#7a8f92;line-height:1.7;margin-top:12px">يلزم اتصال بالإنترنت للتحقق من الحساب. لا تشارك كلمة المرور مع أحد.</small>
+ </form>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
+const firebaseConfig={apiKey:"AIzaSyCYYPmHrWXXfe7gnn09Lia9ep2LthUS-60",authDomain:"ayadati-clinic-61a19.firebaseapp.com",projectId:"ayadati-clinic-61a19",storageBucket:"ayadati-clinic-61a19.firebasestorage.app",messagingSenderId:"1057904578753",appId:"1:1057904578753:web:0b6254f3037dd6dce54440"};
+let auth=null,fs=null,currentUser=null,userRole=null,authReady=false;
+try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();fs=firebase.firestore();}}catch(e){console.error(e)}
+const isDoctor=()=>userRole==='doctor';
+const isNurse=()=>userRole==='nurse';
+function authMessage(t){const e=document.getElementById('authMsg');if(e)e.textContent=t||'';}
+function showLogin(message=''){document.getElementById('authGate').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('drawer').style.display='none';document.getElementById('logoutBtn').style.display='none';document.getElementById('whoami').style.display='none';authMessage(message);}
+function showApp(){document.getElementById('authGate').style.display='none';document.getElementById('app').style.display='block';document.getElementById('drawer').style.display='block';document.getElementById('logoutBtn').style.display='inline-block';const w=document.getElementById('whoami');w.textContent=isDoctor()?'الطبيب':'الممرضة';w.style.display='inline-block';render();}
+async function verifyProfile(user){
+ const snap=await fs.collection('users').doc(user.uid).get();
+ if(!snap.exists)throw new Error('لا يوجد ملف صلاحيات لهذا الحساب. راجع الطبيب المسؤول.');
+ const profile=snap.data()||{};
+ if(profile.active!==true)throw new Error('هذا الحساب موقوف أو غير مفعّل.');
+ if(!['doctor','nurse'].includes(profile.role))throw new Error('دور الحساب غير معروف. راجع إعدادات المستخدمين.');
+ currentUser=user;userRole=profile.role;
+}
+async function logout(){try{await auth.signOut();}catch(e){toast('تعذر تسجيل الخروج: '+e.message)}}
+function startAuth(){
+ if(!auth||!fs){showLogin('تعذر تحميل Firebase. تحقق من الإنترنت ثم أعد تحميل الصفحة.');return;}
+ document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=document.getElementById('authSubmit');btn.disabled=true;btn.textContent='جارٍ التحقق…';authMessage('');
+  try{await auth.signInWithEmailAndPassword(document.getElementById('authEmail').value.trim(),document.getElementById('authPass').value);}
+  catch(err){authMessage(err.code==='auth/invalid-credential'||err.code==='auth/wrong-password'?'البريد الإلكتروني أو كلمة المرور غير صحيحة.':err.message||'تعذر تسجيل الدخول.');}
+  finally{btn.disabled=false;btn.textContent='تسجيل الدخول';}
+ });
+ auth.onAuthStateChanged(async user=>{
+  if(!user){currentUser=null;userRole=null;showLogin();return;}
+  try{await verifyProfile(user);authReady=true;showApp();}
+  catch(err){currentUser=null;userRole=null;await auth.signOut().catch(()=>{});showLogin(err.message);}
+ });
+}
 const KEY='ayadati_v2';
 let db={patients:[],queue:[],appts:[],n:0};
 try{const s=localStorage.getItem(KEY);if(s)db=Object.assign(db,JSON.parse(s))}catch(e){}
@@ -130,16 +173,19 @@ const groups=[['القائمة الرئيسية',[['home','⌂','لوحة الق
 const names={};groups.forEach(g=>g[1].forEach(i=>names[i[0]]=i[2]));
 let tab='home',q='';
 function menu(o){$('ov').classList.toggle('on',!!o);$('drawer').classList.toggle('on',!!o)}
-function go(t){tab=t;q='';menu(0);closeSheet();render()}
+function restrictedTab(t){return ['acc','exp','rep','set'].includes(t)&&!isDoctor()}
+function go(t){if(restrictedTab(t))return toast('هذا القسم متاح للطبيب فقط');tab=t;q='';menu(0);closeSheet();render()}
 function render(){
+ if(!currentUser||!userRole)return;
+ if(restrictedTab(tab))tab='home';
  $('drawer').innerHTML=`<div class="brand"><div class="logo">ع</div><div><b>${esc(db.set.clinic||'عيادتي')}</b><small>نظام إدارة العيادة الطبية</small></div></div>`+
- groups.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(i=>`<button class="it ${i[0]===tab?'on':''}" onclick="go('${i[0]}')"><span>${i[1]}</span>${i[2]}</button>`).join('')).join('');
+ groups.map(g=>{const items=g[1].filter(i=>!restrictedTab(i[0]));return items.length?`<div class="grp">${g[0]}</div>`+items.map(i=>`<button class="it ${i[0]===tab?'on':''}" onclick="go('${i[0]}')"><span>${i[1]}</span>${i[2]}</button>`).join(''):''}).join('');
  $('ttl').textContent=names[tab];
  const v={home,patients,queue,appts,rep:reports,set:settings,acc:accounts}[tab]||(SEC[tab]?()=>sec(tab):null);
- $('app').innerHTML=(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
+ $('app').innerHTML=notice+(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
  window.scrollTo(0,0);
 }
-const notice='<div class="note">تنبيه أمني: هذه نسخة محلية تجريبية بلا تسجيل دخول أو مزامنة Firebase حتى الآن. لا تدخل بيانات مرضى حقيقية.</div>';
+const notice='<div class="note">تنبيه مهم: تسجيل الدخول مربوط، لكن مزامنة بيانات العيادة لم تُفعّل بعد. بيانات المرضى والمالية ما تزال محلية على هذا الجهاز؛ إخفاء الأقسام حسب الدور ليس حماية نهائية للبيانات. لا تستخدمها مع بيانات مرضى حقيقية أو على جهاز مشترك قبل إكمال مزامنة Firebase وقواعد الحماية.</div>';
 function soon(){return `<h2 class="pt">${names[tab]}</h2><div class="panel"><div class="empty">هذا القسم قيد التطوير.</div></div>`}
 
 function home(){
@@ -199,7 +245,7 @@ function savePatient(eid){
 function pDetail(id){
  const p=db.patients.find(x=>x.id===id);if(!p)return;
  const f=(l,v)=>v?`<p><span>${l}</span>${esc(v)}</p>`:'';
- openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}${patientBillingBlock(id)}</div>
+ openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}${isDoctor()?patientBillingBlock(id):''}</div>
  ${patientLabsBlock(id)}
  <div class="acts"><button class="sm alt" onclick="patientForm('${id}')">تعديل</button><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm alt" onclick="secForm('visits','${id}')">زيارة</button><button class="sm alt" onclick="secForm('rx','${id}')">وصفة</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
 }
@@ -271,13 +317,13 @@ const SEC={
 function sec(t){
  const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k],l=[...bucket].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
  return `<h2 class="pt">${c.t}</h2><button class="main-btn" onclick="secForm('${t}')">+ إضافة ${c.add}</button>
- <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>{const f=t==='visits'?feeOf(r.id):0,pd=t==='visits'?paidOf(r.id):0,rem=Math.max(f-pd,0);return `<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):(r.patientName||r.item||''))}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small>${t==='visits'&&f?`<div style="margin-top:8px;font-size:13px">أجرة المعاينة: ${f} ${esc(cur())} — المدفوع: ${pd} ${esc(cur())}<br><b style="color:${rem?'var(--amber)':'var(--green)'}">${rem?'المتبقي: '+rem+' '+esc(cur()):'مدفوعة بالكامل'}</b></div>`:''}<div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='visits'&&rem>0?`<button class="sm" onclick="payForm('${r.id}')">دفع المتبقي</button>`:''}${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`}).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
+ <div class="panel" style="margin-top:12px"><div class="ph"><b>السجل</b><small>${l.length}</small></div><div class="pb">`+(l.length?l.map(r=>{const f=t==='visits'?feeOf(r.id):0,pd=t==='visits'?paidOf(r.id):0,rem=Math.max(f-pd,0);return `<div class="card"><div class="row"><b>${esc(r.pid?pname(r.pid):(r.patientName||r.item||''))}</b><span class="tag ${stt(t,r)[1]}">${stt(t,r)[0]}</span></div><small>${r.date||''} — ${esc(c.h(r))}</small>${t==='visits'&&f&&isDoctor()?`<div style="margin-top:8px;font-size:13px">أجرة المعاينة: ${f} ${esc(cur())} — المدفوع: ${pd} ${esc(cur())}<br><b style="color:${rem?'var(--amber)':'var(--green)'}">${rem?'المتبقي: '+rem+' '+esc(cur()):'مدفوعة بالكامل'}</b></div>`:''}<div class="acts"><button class="sm alt" onclick="secView('${t}','${r.id}')">عرض</button>${t==='visits'&&rem>0&&isDoctor()?`<button class="sm" onclick="payForm('${r.id}')">دفع المتبقي</button>`:''}${t==='rx'?`<button class="sm" onclick="printRx('${r.id}')">طباعة / PDF</button>`:''}${t==='labs'?`<button class="sm" onclick="labRes('${r.id}')">النتيجة والتفسير</button>`:''}${(t==='visits'||t==='labs')&&!r.ap?`<button class="sm" onclick="approve('${t}','${r.id}')">اعتماد الطبيب</button>`:''}<button class="sm alt" onclick="secForm('${t}','','${r.id}')">تعديل</button><button class="sm del" onclick="secDel('${t}','${r.id}')">حذف</button></div></div>`}).join(''):'<div class="empty">لا توجد سجلات بعد</div>')+'</div></div>';
 }
 function secForm(t,pid,eid){
  const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k];if(c.f[0][2]==='p'&&!db.patients.length)return toast('أضف مريضاً أولاً');
  const rec=eid?bucket.find(x=>x.id===eid):null,qi=!rec&&t==='visits'&&pid?db.queue.filter(x=>x.pid===pid&&x.date===today()&&x.v).pop():null,pre=rec||(qi?qi.v:{});
  if(rec)pid=rec.pid;
- openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(rec?feeOf(rec.id):(db.finance.settings.fee||'')):''));return `<label>${l}${c.req.includes(k)?' *':''}</label>`+(ty==='p'&&t==='visits'?`<input id="s_${k}" list="visit_patient_list" value="${esc(pre.patientName||(pre.pid?pname(pre.pid):''))}" placeholder="اكتب اسم المريض أو اختر اسماً موجوداً"><datalist id="visit_patient_list">${db.patients.map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>`:ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+(t==='visits'&&!rec?`<div class="card" style="margin-top:14px;background:#f4f8f7"><b>الحساب المالي للمعاينة</b><label>أجرة المعاينة</label><input id="visit_fee" type="number" min="0" inputmode="decimal" value="${esc(db.finance.settings.fee||'')}" placeholder="مثال: 10000"><label>المبلغ المدفوع الآن</label><input id="visit_paid" type="number" min="0" inputmode="decimal" value="0" placeholder="مثال: 1000"><small id="visit_remaining" style="display:block;margin-top:8px">المتبقي سيظهر بعد إدخال الأجرة والدفعة.</small></div>`:'')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
+ openSheet(`<h2>${rec?'تعديل':'إضافة'} ${c.add}</h2>`+c.f.map(([k,l,ty])=>{const v=pre[k]??(ty==='d'?today():(k==='fee'?(rec?feeOf(rec.id):(db.finance.settings.fee||'')):''));return `<label>${l}${c.req.includes(k)?' *':''}</label>`+(ty==='p'&&t==='visits'?`<input id="s_${k}" list="visit_patient_list" value="${esc(pre.patientName||(pre.pid?pname(pre.pid):''))}" placeholder="اكتب اسم المريض أو اختر اسماً موجوداً"><datalist id="visit_patient_list">${db.patients.map(p=>`<option value="${esc(p.name)}"></option>`).join('')}</datalist>`:ty==='p'?`<select id="s_${k}">${db.patients.map(p=>`<option value="${p.id}" ${p.id===pid?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:ty==='a'?`<textarea id="s_${k}">${esc(v)}</textarea>`:`<input id="s_${k}" type="${ty==='d'?'date':ty==='n'?'number':'text'}" ${ty==='n'?'inputmode="decimal" min="0"':''} value="${esc(v)}">`)}).join('')+(t==='visits'&&!rec&&isDoctor()?`<div class="card" style="margin-top:14px;background:#f4f8f7"><b>الحساب المالي للمعاينة</b><label>أجرة المعاينة</label><input id="visit_fee" type="number" min="0" inputmode="decimal" value="${esc(db.finance.settings.fee||'')}" placeholder="مثال: 10000"><label>المبلغ المدفوع الآن</label><input id="visit_paid" type="number" min="0" inputmode="decimal" value="0" placeholder="مثال: 1000"><small id="visit_remaining" style="display:block;margin-top:8px">المتبقي سيظهر بعد إدخال الأجرة والدفعة.</small></div>`:'')+`<div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="secSave('${t}','${eid||''}')">حفظ</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
 function secSave(t,eid){
  const c=SEC[t],bucket=t==='exp'?db.finance.exps:db[c.k],old=eid?bucket.find(x=>x.id===eid):null,isNew=!old,r=old?{...old}:{id:uid()};
@@ -326,6 +372,7 @@ function printRx(id){
 }
 const paidOf=id=>sum(db.finance.pays,x=>x.vid===id);
 function accounts(){
+ if(!isDoctor())return '<div class="note">هذا القسم متاح للطبيب فقط.</div>';
  const vs=[...db.visits].sort((a,b)=>(b.date||'').localeCompare(a.date||'')),u=' '+cur();
  const rem=v=>Math.max(feeOf(v.id)-paidOf(v.id),0),due=vs.reduce((t,v)=>t+rem(v),0);
  const pays=[...db.finance.pays].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,20);
@@ -335,49 +382,52 @@ function accounts(){
  <div class="panel"><div class="ph"><b>آخر الدفعات والإيصالات</b><small>${pays.length}</small></div><div class="pb">`+(pays.length?pays.map(x=>`<div class="card"><div class="row"><b>${esc(pname(x.pid))}</b><span class="tag t-done">${x.amt+u}</span></div><small>${x.date||''} ${x.rno?'— إيصال '+x.rno:''}</small><div class="acts"><button class="sm" onclick="printRc('${x.id}')">طباعة إيصال</button><button class="sm del" onclick="secDelPay('${x.id}')">حذف</button></div></div>`).join(''):'<div class="empty">لا توجد دفعات</div>')+'</div></div>';
 }
 
-function feeForm(vid){const v=db.visits.find(x=>x.id===vid);if(!v)return;openSheet(`<h2>تحديد أجرة المعاينة</h2><p class="sub">${esc(pname(v.pid))} — ${esc(v.date||'')}</p><label>الأجرة</label><input id="fee_a" type="number" min="0" inputmode="decimal" value="${feeOf(vid)||db.finance.settings.fee||''}"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveFee('${vid}')">حفظ الأجرة</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`)}
-function saveFee(vid){const v=db.visits.find(x=>x.id===vid),fee=+$('fee_a').value;if(!v||fee<0||$('fee_a').value.trim()==='')return toast('أدخل أجرة صحيحة');if(fee<paidOf(vid))return toast('الأجرة لا يمكن أن تكون أقل من المقبوض');let x=db.finance.visitFees.find(y=>y.vid===vid);if(x)x.fee=fee;else db.finance.visitFees.push({vid,pid:v.pid,date:v.date,fee});save();closeSheet();toast('تم حفظ الأجرة');render()}
-function payForm(vid){
+function feeForm(vid){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');const v=db.visits.find(x=>x.id===vid);if(!v)return;openSheet(`<h2>تحديد أجرة المعاينة</h2><p class="sub">${esc(pname(v.pid))} — ${esc(v.date||'')}</p><label>الأجرة</label><input id="fee_a" type="number" min="0" inputmode="decimal" value="${feeOf(vid)||db.finance.settings.fee||''}"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="saveFee('${vid}')">حفظ الأجرة</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`)}
+function saveFee(vid){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');const v=db.visits.find(x=>x.id===vid),fee=+$('fee_a').value;if(!v||fee<0||$('fee_a').value.trim()==='')return toast('أدخل أجرة صحيحة');if(fee<paidOf(vid))return toast('الأجرة لا يمكن أن تكون أقل من المقبوض');let x=db.finance.visitFees.find(y=>y.vid===vid);if(x)x.fee=fee;else db.finance.visitFees.push({vid,pid:v.pid,date:v.date,fee});save();closeSheet();toast('تم حفظ الأجرة');render()}
+function payForm(vid){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');
  const v=db.visits.find(x=>x.id===vid),r=Math.max(feeOf(v.id)-paidOf(vid),0);
  openSheet(`<h2>تسجيل دفعة</h2><p class="sub">${esc(pname(v.pid))} — المتبقي ${r} ${cur()}</p><label>المبلغ</label><input id="p_a" type="number" inputmode="decimal" value="${r}"><label>التاريخ</label><input id="p_d" type="date" value="${today()}"><label>ملاحظة</label><input id="p_n"><div class="row" style="margin-top:16px;gap:10px"><button style="flex:1" onclick="savePay('${vid}')">حفظ وإصدار إيصال</button><button class="alt" onclick="closeSheet()">إلغاء</button></div>`);
 }
-function savePay(vid){
+function savePay(vid){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');
  const v=db.visits.find(x=>x.id===vid),r=Math.max(feeOf(v.id)-paidOf(vid),0),a=+$('p_a').value;
  if(!(a>0))return toast('اكتب مبلغاً صحيحاً');if(a>r)return toast('المبلغ أكبر من المتبقي');
  db.rn=(db.rn||0)+1;
  db.finance.pays.unshift({id:uid(),vid,pid:v.pid,date:$('p_d').value||today(),amt:a,note:$('p_n').value.trim(),rno:'R-'+String(db.rn).padStart(4,'0')});
  save();closeSheet();toast('تم تسجيل الدفعة');render();
 }
-function printRc(id){
+function printRc(id){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');
  const x=db.finance.pays.find(y=>y.id===id);if(!x)return;const v=db.visits.find(z=>z.id===x.vid),u=' '+cur(),f=v?feeOf(v.id):0,pd=v?paidOf(v.id):0;
  const w=window.open('','_blank');if(!w)return toast('اسمح بالنوافذ المنبثقة للطباعة');
  w.document.write(`<html dir="rtl"><head><meta charset="utf-8"><title>إيصال</title></head><body style="font-family:Tahoma,sans-serif;padding:26px"><h2>${esc(db.set.clinic||'عيادتي')}</h2><p>${esc(db.set.doctor||'')}</p><hr><h3>إيصال قبض ${x.rno||''}</h3><p>التاريخ: ${x.date}</p><p>المريض: <b>${esc(pname(x.pid))}</b></p><p>المبلغ المقبوض: <b>${x.amt+u}</b></p>${v?`<p>أجرة المعاينة: ${f+u}</p><p>إجمالي المقبوض: ${pd+u}</p><p>المتبقي: ${Math.max(f-pd,0)+u}</p>`:''}${x.note?`<p>${esc(x.note)}</p>`:''}</body></html>`);
  w.document.close();w.focus();setTimeout(()=>w.print(),400);
 }
-function secDelPay(id){if(confirm('حذف هذه الدفعة؟')){db.finance.pays=db.finance.pays.filter(x=>x.id!==id);save();render()}}
+function secDelPay(id){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');if(confirm('حذف هذه الدفعة؟')){db.finance.pays=db.finance.pays.filter(x=>x.id!==id);save();render()}}
 function reports(){
+ if(!isDoctor())return '<div class="note">هذا القسم متاح للطبيب فقط.</div>';
  const m=today().slice(0,7),inM=x=>(x.date||'').startsWith(m),inc=sum(db.finance.pays,inM),ex=sum(db.finance.exps,inM),u=' '+cur();
  const st=(a,b)=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`;
  return `<h2 class="pt">التقارير</h2><p class="sub">ملخص شهر ${m}.</p><div class="grid">${st('زيارات الشهر',db.visits.filter(inM).length)}${st('أجور المعاينات',db.visits.filter(inM).reduce((t,v)=>t+feeOf(v.id),0)+u)}${st('المقبوض (الإيرادات)',inc+u)}${st('المتبقي على المرضى',db.visits.reduce((t,v)=>t+Math.max(feeOf(v.id)-paidOf(v.id),0),0)+u)}${st('المصروفات',ex+u)}${st('صافي الدخل',(inc-ex)+u)}${st('مقبوضات اليوم',sum(db.finance.pays,x=>x.date===today())+u)}${st('إجمالي المرضى',db.patients.length)}</div>`;
 }
 function settings(){
+ if(!isDoctor())return '<div class="note">الإعدادات متاحة للطبيب فقط.</div>';
  return `<h2 class="pt">الإعدادات العامة</h2><div class="panel"><div class="pb"><label style="margin-top:0">اسم العيادة</label><input id="st_c" value="${esc(db.set.clinic||'')}"><label>اسم الطبيب</label><input id="st_d" value="${esc(db.set.doctor||'')}"><button class="full" onclick="saveSet()">حفظ الإعدادات العامة</button></div></div>
  <div class="panel"><div class="ph"><b>النسخ الاحتياطي</b></div><div class="pb"><div class="tools" style="margin:0"><button class="alt" onclick="exp()">تصدير نسخة</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div><button class="full del" onclick="wipe()">حذف كل البيانات</button></div></div>`;
 }
-function saveSet(){db.set={clinic:$('st_c').value.trim(),doctor:$('st_d').value.trim()};save();toast('تم حفظ الإعدادات العامة');render()}
-function saveFinanceSet(){db.finance.settings={...db.finance.settings,cur:$('fin_u').value.trim(),fee:+$('fin_f').value||0};save();toast('تم حفظ إعدادات الحسابات');render()}
-function wipe(){if(confirm('سيتم حذف كل البيانات نهائياً. متأكد؟')){db={patients:[],queue:[],appts:[],visits:[],rx:[],labs:[],finance:{visitFees:[],pays:[],exps:[],settings:{}},set:{},n:0};norm();save();render();toast('تم الحذف')}}
+function saveSet(){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');db.set={clinic:$('st_c').value.trim(),doctor:$('st_d').value.trim()};save();toast('تم حفظ الإعدادات العامة');render()}
+function saveFinanceSet(){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');db.finance.settings={...db.finance.settings,cur:$('fin_u').value.trim(),fee:+$('fin_f').value||0};save();toast('تم حفظ إعدادات الحسابات');render()}
+function wipe(){if(!isDoctor())return toast('هذا الإجراء متاح للطبيب فقط');if(confirm('سيتم حذف كل البيانات نهائياً. متأكد؟')){db={patients:[],queue:[],appts:[],visits:[],rx:[],labs:[],finance:{visitFees:[],pays:[],exps:[],settings:{}},set:{},n:0};norm();save();render();toast('تم الحذف')}}
 
-function exp(){
+function exp(){if(!isDoctor())return toast('النسخ الاحتياطي متاح للطبيب فقط');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));
  a.download='ayadati-backup-'+today()+'.json';a.click();toast('تم تجهيز النسخة');
 }
 $('imp').addEventListener('change',e=>{
+ if(!isDoctor()){toast('استيراد النسخ متاح للطبيب فقط');e.target.value='';return;}
  const f=e.target.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.patients))throw 0;if(!confirm('سيتم استبدال البيانات الحالية. متابعة؟'))return;db=Object.assign({patients:[],queue:[],appts:[],n:0},d);norm();save();render();toast('تم الاستيراد')}catch(x){toast('الملف غير صالح')}};
  r.readAsText(f);e.target.value='';
 });
-render();
+showLogin();startAuth();
 </script>
 </body>
 </html>
