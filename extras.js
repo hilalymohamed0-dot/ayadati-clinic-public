@@ -15,7 +15,7 @@ function drugs(q){
     const n=d[0].toUpperCase(),i=d[1].toUpperCase();
     if(n.startsWith(q))a.push(d);else if(i.startsWith(q))b.push(d);else if(n.includes(q)||i.includes(q))c.push(d);
   }
-  return a.concat(b,c).slice(0,60);
+  const use=(db.set&&db.set.use)||{};return a.concat(b,c).sort((x,y)=>(use[y[0]+' '+y[2]]||0)-(use[x[0]+' '+x[2]]||0)).slice(0,60);
 }
 function drugBox(t){
   const s=el('input',{placeholder:'🔍 ابحث عن دواء (مثال: FEX)',dir:'auto',autocomplete:'off'});
@@ -25,11 +25,12 @@ function drugBox(t){
 function disBox(f){
   const btn=el('button',{type:'button',textContent:'＋ اختر من قائمة الأمراض'}),wrap=el('div',{hidden:true});
   const s=el('input',{placeholder:'ابحث عن مرض'});
-  const show=(bx,q)=>fill(bx,DIS.filter(x=>x.includes(q)).map(x=>[x,x]),v=>{add(f,v,'، ');wrap.hidden=true});
+  const show=(bx,q)=>fill(bx,[...DIS].sort((x,y)=>(db.visits||[]).filter(v=>v.dx===y).length-(db.visits||[]).filter(v=>v.dx===x).length).filter(x=>x.includes(q)).map(x=>[x,x]),v=>{add(f,v,'، ');wrap.hidden=true});
   const box=finder(s,show);wrap.append(s,box);
   btn.onclick=()=>{wrap.hidden=!wrap.hidden;s.value='';show(box,'')};
   f.after(btn,wrap);
 }
+window.AY={drugBox,disBox,count(text){db.set=db.set||{};const u=db.set.use=db.set.use||{};for(const d of window.DRUGS||[]){const k=d[0]+' '+d[2];if(text.includes(k))u[k]=(u[k]||0)+1}}};
 const orig=window.secForm;
 window.secForm=function(t){
   orig.apply(this,arguments);
