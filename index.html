@@ -166,7 +166,7 @@ function norm(){
  if(db.set.fee!==undefined){if(f.settings.fee===undefined)f.settings.fee=db.set.fee;delete db.set.fee;schemaMigrated=true;}
 }
 norm();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ على هذا الجهاز')}};
+let save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('تعذّر الحفظ على هذا الجهاز')}};
 if(schemaMigrated)save();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -198,7 +198,7 @@ function render(){
  $('app').innerHTML=notice+(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
  window.scrollTo(0,0);
 }
-const notice='<div class="note">تنبيه مهم: تسجيل الدخول مربوط، لكن مزامنة بيانات العيادة لم تُفعّل بعد. بيانات المرضى والمالية ما تزال محلية على هذا الجهاز؛ إخفاء الأقسام حسب الدور ليس حماية نهائية للبيانات. لا تستخدمها مع بيانات مرضى حقيقية أو على جهاز مشترك قبل إكمال مزامنة Firebase وقواعد الحماية.</div>';
+const notice='<div class="note">البيانات تتزامن بين أجهزة العيادة. ملفات التحاليل المرفقة تبقى على الجهاز الذي أضافها. خذ نسخة احتياطية بشكل دوري.</div>';
 function soon(){return `<h2 class="pt">${names[tab]}</h2><div class="panel"><div class="empty">هذا القسم قيد التطوير.</div></div>`}
 
 function home(){
@@ -445,5 +445,6 @@ showLogin();startAuth();
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js', {scope: './'}).catch(()=>{});</script>
 <script src="drugs.js"></script>
 <script src="extras.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>
