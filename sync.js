@@ -16,11 +16,12 @@ function local(){
   }
   return m;
 }
+const at=(r,p)=>{const i=p.indexOf('/');return r.collection(p.slice(0,i)).doc(p.slice(i+1))};
 function push(){
   if(!base)return;
   const now=local();
-  for(const p in now){const j=JSON.stringify(now[p]);if(known[p]!==j){known[p]=j;base.doc(p).set(JSON.parse(j)).catch(fail)}}
-  if(doc())for(const p in known)if(!(p in now)){delete known[p];base.doc(p).delete().catch(fail)}
+  for(const p in now){const j=JSON.stringify(now[p]);if(known[p]!==j){known[p]=j;at(base,p).set(JSON.parse(j)).catch(fail)}}
+  if(doc())for(const p in known)if(!(p in now)){delete known[p];at(base,p).delete().catch(fail)}
 }
 function apply(c,docs){
   for(const p in known)if(p.startsWith(c+'/'))delete known[p];
@@ -40,7 +41,7 @@ async function start(){
     localStorage.setItem('ayadati_presync',JSON.stringify(db));
     const mine=local(),cloud={};
     for(const c of names)(await ref.collection(c).get({source:'server'})).forEach(d=>cloud[c+'/'+d.id]=d.data());
-    for(const p in mine)if(!(p in cloud))await ref.doc(p).set(JSON.parse(JSON.stringify(mine[p])));
+    for(const p in mine)if(!(p in cloud))await at(ref,p).set(JSON.parse(JSON.stringify(mine[p])));
     localStorage.setItem(flag,'1');
   }
   if(!doc())db.finance={visitFees:[],pays:[],exps:[],settings:{}};
