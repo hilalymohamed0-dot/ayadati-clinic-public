@@ -6,7 +6,7 @@ let base=null,started=null,unsub=[],known={};
 fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
 const doc=()=>userRole==='doctor';
 const fail=e=>toast('تعذرت المزامنة: '+(e.code||e.message));
-const key=x=>String(x.id||x.visitId||btoa(unescape(encodeURIComponent(JSON.stringify(x)))).slice(-40));
+const key=x=>String(x.id||x.visitId||btoa(unescape(encodeURIComponent(JSON.stringify(x)))).slice(-40).replace(/\//g,'_'));
 function local(){
   const m={};
   for(const c in COLS)if(doc()||NURSE.includes(c))for(const x of COLS[c][0]()||[])m[c+'/'+key(x)]=x;
