@@ -1,0 +1,40 @@
+(function(){
+const DIS=['زكام (رشح)','إنفلونزا','التهاب البلعوم','التهاب اللوزتين','التهاب الأذن الوسطى','التهاب الجيوب','التهاب الأنف التحسسي','التهاب القصبات','ذات الرئة','ربو','COPD (انسداد رئوي مزمن)','ارتفاع ضغط الدم','انخفاض الضغط','السكري نمط 1','السكري نمط 2','ارتفاع شحوم الدم','نقص تروية قلبية','خناق الصدر','قصور القلب','اضطراب نظم القلب','التهاب المعدة','القلس المعدي المريئي','قرحة هضمية','التهاب المعدة والأمعاء','إسهال','إمساك','القولون العصبي','حصيات مرارية','التهاب الزائدة','التهاب الكبد','بواسير','التهاب المجاري البولية','حصيات كلوية','قصور كلوي','ضخامة البروستات','فقر دم بعوز الحديد','عوز فيتامين د','عوز فيتامين B12','قصور الدرق','فرط نشاط الدرق','السمنة','النقرس','صداع توتري','الشقيقة','دوار','صرع','اكتئاب','قلق','أرق','ألم أسفل الظهر','انزلاق غضروفي','خشونة المفاصل','التهاب المفاصل الرثياني','هشاشة العظام','شد عضلي','التواء مفصل','أكزيما','شرى (تحسس جلدي)','حب الشباب','فطور جلدية','جرب','الصدفية','التهاب الملتحمة','حمى مجهولة السبب','لشمانيا','الحمى المالطية','التيفوئيد','جدري الماء','طفيليات معوية','مراجعة دورية'];
+const css=document.createElement('style');css.textContent='.pick{max-height:220px;overflow:auto}.pick button{display:block;width:100%;text-align:start;padding:10px;margin:3px 0;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;font:inherit}';document.head.appendChild(css);
+const el=(tag,p)=>Object.assign(document.createElement(tag),p);
+function finder(search,limit){
+  const box=el('div',{className:'pick'});
+  search.addEventListener('input',()=>limit(box,search.value.trim()));return box;
+}
+function fill(box,items,onpick){box.textContent='';items.forEach(([label,val])=>box.appendChild(el('button',{type:'button',textContent:label,onclick:()=>onpick(val)})))}
+function add(field,text,sep){field.value=field.value.trim()?field.value.trim()+sep+text:text}
+function drugs(q){
+  q=q.toUpperCase();if(q.length<2)return[];
+  const a=[],b=[],c=[];
+  for(const d of window.DRUGS||[]){
+    const n=d[0].toUpperCase(),i=d[1].toUpperCase();
+    if(n.startsWith(q))a.push(d);else if(i.startsWith(q))b.push(d);else if(n.includes(q)||i.includes(q))c.push(d);
+  }
+  return a.concat(b,c).slice(0,60);
+}
+function drugBox(t){
+  const s=el('input',{placeholder:'🔍 ابحث عن دواء (مثال: FEX)',dir:'auto',autocomplete:'off'});
+  const box=finder(s,(bx,q)=>fill(bx,drugs(q).map(d=>[d[0]+' — '+d[2]+' — '+d[3]+' ('+d[1]+')',d[0]+' '+d[2]]),v=>{add(t,v+' ','\n');s.value='';bx.textContent='';t.focus()}));
+  t.before(s,box);
+}
+function disBox(f){
+  const btn=el('button',{type:'button',textContent:'＋ اختر من قائمة الأمراض'}),wrap=el('div',{hidden:true});
+  const s=el('input',{placeholder:'ابحث عن مرض'});
+  const show=(bx,q)=>fill(bx,DIS.filter(x=>x.includes(q)).map(x=>[x,x]),v=>{add(f,v,'، ');wrap.hidden=true});
+  const box=finder(s,show);wrap.append(s,box);
+  btn.onclick=()=>{wrap.hidden=!wrap.hidden;s.value='';show(box,'')};
+  f.after(btn,wrap);
+}
+const orig=window.secForm;
+window.secForm=function(t){
+  orig.apply(this,arguments);
+  const g=id=>document.getElementById(id);
+  if(t==='rx'&&g('s_meds'))drugBox(g('s_meds'));
+  if(t==='visits')['s_rs','s_dx'].forEach(id=>g(id)&&disBox(g(id)));
+};
+})();
