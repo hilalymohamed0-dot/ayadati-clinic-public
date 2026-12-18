@@ -66,7 +66,26 @@ function visit(pid){
   });
   if(!/Android|iPhone/i.test(navigator.userAgent))act('🖨 طباعة',()=>{paper.textContent=text();print()});
 }
+window.AY.visit=visit;
 const btn=el('button',{id:'vbtn',textContent:'🩺 معاينة',hidden:true,onclick:()=>visit()});document.body.appendChild(btn);
-$('drawer').prepend(el('button',{type:'button',className:'full',textContent:'🩺 معاينة',onclick:()=>{if(userRole==='doctor')visit()}}));
-setInterval(()=>btn.hidden=!(userRole==='doctor'&&$('app').style.display!=='none'),700);
+setInterval(()=>btn.hidden=!(userRole==='doctor'&&$('app').style.display!=='none'&&tab==='home'?false:userRole==='doctor'&&$('app').style.display!=='none'),700);
+const oldHome=window.home,oldRender=window.render;
+window.home=function(){
+  if(userRole!=='doctor')return oldHome();
+  const td=today(),seen=db.visits.filter(v=>v.date===td).length,w=db.queue.filter(x=>x.date===td&&x.st==='wait').length,
+  inc=((db.finance||{}).pays||[]).filter(x=>x.date===td).reduce((a,x)=>a+(+x.amt||0),0),
+  rows=db.visits.slice(-6).reverse().map(v=>'<button class="it" onclick="AY.visit(\''+v.pid+'\')"><span>🩺</span>'+esc(v.patientName||pname(v.pid))+' — '+esc(v.dx||v.rs)+' <small>'+esc(v.date)+'</small></button>').join('');
+  return '<h2 class="pt">أهلاً دكتور 👋</h2><button class="main-btn" style="width:100%;padding:22px;font-size:20px" onclick="AY.visit()">🩺 معاينة جديدة</button><div class="grid"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows||'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
+};
+const MORE={doctor:['queue','appts','visits','rx','labs','exp','rep'],nurse:['appts','visits','rx','labs']};
+window.render=function(){
+  oldRender();
+  const d=$('drawer');if(!d.firstChild)return;
+  d.querySelectorAll('.grp').forEach(x=>x.remove());
+  const more=el('div',{hidden:true}),ids=MORE[userRole]||[];
+  d.querySelectorAll('button.it').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/go\('(\w+)'\)/);if(m&&ids.includes(m[1])){more.appendChild(b);if(m[1]===tab)more.hidden=false}});
+  const tg=el('button',{type:'button',className:'it',innerHTML:'<span>⋯</span>المزيد',onclick:()=>more.hidden=!more.hidden});
+  d.append(tg,more);
+  if(userRole==='doctor')d.children[0].after(el('button',{type:'button',className:'it',innerHTML:'<span>🩺</span>معاينة جديدة',onclick:()=>{menu(0);visit()}}));
+};
 })();
