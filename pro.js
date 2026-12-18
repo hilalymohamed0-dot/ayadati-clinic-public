@@ -74,10 +74,10 @@ window.home=function(){
   if(userRole!=='doctor')return oldHome();
   const td=today(),seen=db.visits.filter(v=>v.date===td).length,w=db.queue.filter(x=>x.date===td&&x.st==='wait').length,
   inc=((db.finance||{}).pays||[]).filter(x=>x.date===td).reduce((a,x)=>a+(+x.amt||0),0),
-  rows=db.visits.slice(-6).reverse().map(v=>'<button class="it" onclick="AY.visit(\''+v.pid+'\')"><span>🩺</span>'+esc(v.patientName||pname(v.pid))+' — '+esc(v.dx||v.rs)+' <small>'+esc(v.date)+'</small></button>').join('');
-  return '<h2 class="pt">أهلاً دكتور 👋</h2><button class="main-btn" style="width:100%;padding:22px;font-size:20px" onclick="AY.visit()">🩺 معاينة جديدة</button><div class="grid"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows||'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
+  rows=db.visits.slice(-8).reverse().map(v=>'<tr style="cursor:pointer" onclick="AY.visit(\''+v.pid+'\')"><td>'+esc(v.patientName||pname(v.pid))+'</td><td>'+esc(v.dx||v.rs)+'</td><td>'+esc((v.date||'').slice(5))+'</td></tr>').join('');
+  return '<h2 class="pt">أهلاً دكتور 👋</h2><button class="main-btn" style="width:100%;padding:22px;font-size:20px" onclick="AY.visit()">🩺 معاينة جديدة</button><div class="grid"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows?'<table><tr><th>المريض</th><th>التشخيص</th><th>التاريخ</th></tr>'+rows+'</table>':'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
 };
-const MORE={doctor:['queue','appts','visits','rx','labs','exp','rep'],nurse:['appts','visits','rx','labs']};
+const MORE={doctor:['queue','appts','visits','rx','exp','rep'],nurse:['appts','visits','rx']};
 window.render=function(){
   oldRender();
   const d=$('drawer');if(!d.firstChild)return;
