@@ -2,6 +2,22 @@
 const $=id=>document.getElementById(id),el=(t,p)=>Object.assign(document.createElement(t),p);
 const css=el('style',{textContent:'#vbtn{position:fixed;bottom:18px;inset-inline-end:14px;z-index:5;padding:14px 18px;border:0;border-radius:30px;background:#0f766e;color:#fff;font:inherit;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{padding:6px 10px;border:1px solid #8886;border-radius:20px;background:transparent;color:inherit;font:inherit}#printRx{display:none}@media print{body>*{display:none!important}body>#printRx{display:block!important;white-space:pre-wrap;font-size:16px;padding:20px}}'});document.head.appendChild(css);
 document.head.appendChild(el('style',{textContent:`
+#authGate{background:linear-gradient(160deg,#083f39 0%,#0f766e 55%,#1aa597 100%)!important;flex-direction:column;gap:26px;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 22px 24px!important}
+#authGate::before{content:'';position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23ffe9a8' stroke-width='1.2'%3E%3Crect x='25' y='25' width='40' height='40'/%3E%3Crect x='25' y='25' width='40' height='40' transform='rotate(45 45 45)'/%3E%3C/g%3E%3C/svg%3E");opacity:.1;pointer-events:none}
+.ahero{position:relative;text-align:center;color:#fff;animation:rise .6s ease both}
+.ahero img{width:96px;height:96px;border-radius:28px;box-shadow:0 0 0 6px #ffffff22,0 16px 40px #00000055}
+.ahero h1{font-size:34px;margin:14px 0 2px;letter-spacing:.5px}
+.ahero p{color:#f3d98b;font-size:15px}
+#authGate>form,#authGate>div:not(.ahero){position:relative;background:#fff!important;border:0!important;border-radius:28px!important;box-shadow:0 24px 60px #00000040!important;padding:26px!important;animation:rise .7s .1s ease both}
+#loginForm>div:first-child,#authGate>div:not(.ahero) h2{display:none}
+#loginForm label{font-weight:700;font-size:14px;color:#0f6f65;margin-top:14px}
+#loginForm input{background:#f1f7f6;border:1.5px solid transparent;border-radius:16px;padding:15px;font-size:16px}
+#loginForm input:focus{background:#fff;border-color:#168a7d;outline:0;box-shadow:0 0 0 4px #168a7d22}
+#loginForm .full{background:linear-gradient(135deg,#0f6f65,#1aa597);border-radius:16px;padding:16px;font-size:18px;margin-top:22px;box-shadow:0 10px 22px #0f6f6540}
+#loginForm .full:active{transform:scale(.98)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ahero,#authGate>form,#authGate>div{animation:none!important}}
+
 body{background:linear-gradient(180deg,#e3f1ef 0,#f3f6f8 260px) no-repeat,#f3f6f8}
 header{background:linear-gradient(135deg,#0d6358,#168a7d);border:0;box-shadow:0 4px 18px #0f6f6533}
 header h1,#menuBtn{color:#fff}header .pill{background:#ffffff2e;color:#fff}header .pill.off{background:#fbeae8;color:#c0392b}header button.alt{background:transparent;color:#fff;border:1px solid #ffffff66}
@@ -12,6 +28,7 @@ header h1,#menuBtn{color:#fff}header .pill{background:#ffffff2e;color:#fff}heade
 .g3{grid-template-columns:repeat(3,1fr);gap:10px}.g3 .stat{min-height:96px;padding:12px;border-radius:18px}.g3 .stat span{font-size:12.5px}.g3 .stat b{font-size:26px}
 .g3 .stat:nth-child(1){border-top:4px solid #168a7d}.g3 .stat:nth-child(2){border-top:4px solid #c98a1b}.g3 .stat:nth-child(3){border-top:4px solid #2e8b57}
 `}));
+const g=$('authGate');if(g)g.prepend(el('div',{className:'ahero',innerHTML:'<img src="icon-192.png" alt=""><h1>عيادتي</h1><p>إدارة العيادة بكل سهولة</p>'}));
 const paper=el('div',{id:'printRx',dir:'rtl'});document.body.appendChild(paper);
 const chips=(list,fn)=>{const d=el('div',{className:'chips'});list.forEach(x=>d.appendChild(el('button',{type:'button',textContent:x,onclick:()=>fn(x)})));return d};
 const add=(f,v,sep)=>{f.value=f.value.trim()?f.value.replace(/\s+$/,'')+sep+v:v};
