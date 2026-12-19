@@ -9,12 +9,13 @@ document.head.appendChild(el('style',{textContent:`
 .ahero h1{font-size:34px;margin:14px 0 2px;letter-spacing:.5px}
 .ahero p{color:#f3d98b;font-size:15px}
 #authGate>form,#authGate>div:not(.ahero){position:relative;background:#fff!important;border:0!important;border-radius:28px!important;box-shadow:0 24px 60px #00000040!important;padding:26px!important;animation:rise .7s .1s ease both}
-#loginForm>div:first-child,#authGate>div:not(.ahero) h2{display:none}
+#loginForm>div:first-child,#authGate>div:not(.ahero) h2{display:none!important}
 #loginForm label{font-weight:700;font-size:14px;color:#0f6f65;margin-top:14px}
 #loginForm input{background:#f1f7f6;border:1.5px solid transparent;border-radius:16px;padding:15px;font-size:16px}
 #loginForm input:focus{background:#fff;border-color:#168a7d;outline:0;box-shadow:0 0 0 4px #168a7d22}
-#loginForm .full{background:linear-gradient(135deg,#0f6f65,#1aa597);border-radius:16px;padding:16px;font-size:18px;margin-top:22px;box-shadow:0 10px 22px #0f6f6540}
-#loginForm .full:active{transform:scale(.98)}
+#authGate .full{background:linear-gradient(135deg,#0f6f65,#1aa597);border-radius:16px;padding:16px;font-size:18px;margin-top:22px;box-shadow:0 10px 22px #0f6f6540}
+#authGate .full:active{transform:scale(.98)}
+#authGate .full.alt{background:#fff;color:#0f6f65;border:1.5px solid #168a7d;box-shadow:none}
 @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.ahero,#authGate>form,#authGate>div{animation:none!important}}
 

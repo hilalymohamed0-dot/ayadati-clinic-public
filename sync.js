@@ -33,7 +33,8 @@ function apply(c,docs){
 }
 async function start(){
   const user=auth.currentUser;
-  const clinic=(await fs.collection('users').doc(user.uid).get()).data().clinicId;
+  let clinic;try{clinic=JSON.parse(localStorage.getItem('ayadati_profile_'+user.uid)).clinicId}catch(e){}
+  if(!clinic||navigator.onLine)clinic=(await fs.collection('users').doc(user.uid).get()).data().clinicId;
   const ref=fs.collection('clinics').doc(clinic);
   const names=Object.keys(COLS).concat(doc()?['finance','settings']:[]);
   const flag='ayadati_synced_'+clinic;

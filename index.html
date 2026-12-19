@@ -103,7 +103,7 @@ button.sm{padding:7px 13px;font-size:13px;border-radius:12px}
   <label for="authPass">كلمة المرور</label><input id="authPass" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
   <button id="authSubmit" type="submit" class="full">تسجيل الدخول</button>
   <p id="authMsg" role="alert" style="margin-top:12px;color:#c0392b;font-size:13px;line-height:1.7"></p>
-  <small style="display:block;color:#7a8f92;line-height:1.7;margin-top:12px">يلزم اتصال بالإنترنت للتحقق من الحساب. لا تشارك كلمة المرور مع أحد.</small>
+  <small style="display:block;color:#7a8f92;line-height:1.7;margin-top:12px">أول تسجيل دخول يحتاج إنترنت، وبعدها يفتح بدونه. لا تشارك كلمة المرور مع أحد.</small>
  </form>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -119,9 +119,17 @@ function authMessage(t){const e=document.getElementById('authMsg');if(e)e.textCo
 function showLogin(message=''){document.getElementById('authGate').style.display='flex';document.getElementById('app').style.display='none';document.getElementById('drawer').style.display='none';document.getElementById('logoutBtn').style.display='none';document.getElementById('whoami').style.display='none';authMessage(message);}
 function showApp(){document.getElementById('authGate').style.display='none';document.getElementById('app').style.display='block';document.getElementById('drawer').style.display='block';document.getElementById('logoutBtn').style.display='inline-block';const w=document.getElementById('whoami');w.textContent=isDoctor()?'الطبيب':'الممرضة';w.style.display='inline-block';render();}
 async function verifyProfile(user){
- const snap=await fs.collection('users').doc(user.uid).get();
- if(!snap.exists)throw new Error('لا يوجد ملف صلاحيات لهذا الحساب. راجع الطبيب المسؤول.');
- const profile=snap.data()||{};
+ const ck='ayadati_profile_'+user.uid,cached=()=>{try{return JSON.parse(localStorage.getItem(ck))}catch(e){return null}};
+ let profile=null;
+ if(navigator.onLine){
+  try{
+   const snap=await Promise.race([fs.collection('users').doc(user.uid).get(),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),8000))]);
+   if(!snap.exists)throw new Error('لا يوجد ملف صلاحيات لهذا الحساب. راجع الطبيب المسؤول.');
+   profile=snap.data()||{};
+   try{localStorage.setItem(ck,JSON.stringify({role:profile.role,active:profile.active,clinicId:profile.clinicId}))}catch(e){}
+  }catch(err){if(err&&(err.code==='unavailable'||err.code==='timeout'))profile=cached();else throw err}
+ }else profile=cached();
+ if(!profile)throw new Error('سجّل الدخول مرة واحدة والإنترنت شغال، وبعدها بيفتح بدونه.');
  if(profile.active!==true)throw new Error('هذا الحساب موقوف أو غير مفعّل.');
  if(!['doctor','nurse'].includes(profile.role))throw new Error('دور الحساب غير معروف. راجع إعدادات المستخدمين.');
  currentUser=user;userRole=profile.role;
@@ -445,7 +453,7 @@ showLogin();startAuth();
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js', {scope: './'}).catch(()=>{});</script>
 <script src="drugs.js"></script>
 <script src="extras.js?v=3"></script>
-<script src="sync.js?v=3"></script>
-<script src="pro.js?v=8"></script>
+<script src="sync.js?v=4"></script>
+<script src="pro.js?v=9"></script>
 </body>
 </html>
