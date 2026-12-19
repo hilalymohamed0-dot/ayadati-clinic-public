@@ -1,6 +1,17 @@
 (function(){
 const $=id=>document.getElementById(id),el=(t,p)=>Object.assign(document.createElement(t),p);
 const css=el('style',{textContent:'#vbtn{position:fixed;bottom:18px;inset-inline-end:14px;z-index:5;padding:14px 18px;border:0;border-radius:30px;background:#0f766e;color:#fff;font:inherit;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{padding:6px 10px;border:1px solid #8886;border-radius:20px;background:transparent;color:inherit;font:inherit}#printRx{display:none}@media print{body>*{display:none!important}body>#printRx{display:block!important;white-space:pre-wrap;font-size:16px;padding:20px}}'});document.head.appendChild(css);
+document.head.appendChild(el('style',{textContent:`
+body{background:linear-gradient(180deg,#e3f1ef 0,#f3f6f8 260px) no-repeat,#f3f6f8}
+header{background:linear-gradient(135deg,#0d6358,#168a7d);border:0;box-shadow:0 4px 18px #0f6f6533}
+header h1,#menuBtn{color:#fff}header .pill{background:#ffffff2e;color:#fff}header .pill.off{background:#fbeae8;color:#c0392b}header button.alt{background:transparent;color:#fff;border:1px solid #ffffff66}
+.stat,.panel,.card{border:0;box-shadow:0 6px 20px #0f6f650f}
+.panel th{background:#e9f4f2;color:#0f6f65}
+.hero{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 4px;padding:22px;font-size:21px;border-radius:22px;background:linear-gradient(135deg,#0f6f65,#1aa597);box-shadow:0 10px 24px #0f6f6540}
+.hero:active{transform:scale(.98)}
+.g3{grid-template-columns:repeat(3,1fr);gap:10px}.g3 .stat{min-height:96px;padding:12px;border-radius:18px}.g3 .stat span{font-size:12.5px}.g3 .stat b{font-size:26px}
+.g3 .stat:nth-child(1){border-top:4px solid #168a7d}.g3 .stat:nth-child(2){border-top:4px solid #c98a1b}.g3 .stat:nth-child(3){border-top:4px solid #2e8b57}
+`}));
 const paper=el('div',{id:'printRx',dir:'rtl'});document.body.appendChild(paper);
 const chips=(list,fn)=>{const d=el('div',{className:'chips'});list.forEach(x=>d.appendChild(el('button',{type:'button',textContent:x,onclick:()=>fn(x)})));return d};
 const add=(f,v,sep)=>{f.value=f.value.trim()?f.value.replace(/\s+$/,'')+sep+v:v};
@@ -75,7 +86,7 @@ window.home=function(){
   const td=today(),seen=db.visits.filter(v=>v.date===td).length,w=db.queue.filter(x=>x.date===td&&x.st==='wait').length,
   inc=((db.finance||{}).pays||[]).filter(x=>x.date===td).reduce((a,x)=>a+(+x.amt||0),0),
   rows=db.visits.slice(-8).reverse().map(v=>'<tr style="cursor:pointer" onclick="AY.visit(\''+v.pid+'\')"><td>'+esc(v.patientName||pname(v.pid))+'</td><td>'+esc(v.dx||v.rs)+'</td><td>'+esc((v.date||'').slice(5))+'</td></tr>').join('');
-  return '<h2 class="pt">أهلاً دكتور 👋</h2><button class="main-btn" style="width:100%;padding:22px;font-size:20px" onclick="AY.visit()">🩺 معاينة جديدة</button><div class="grid"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows?'<table><tr><th>المريض</th><th>التشخيص</th><th>التاريخ</th></tr>'+rows+'</table>':'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
+  return '<h2 class="pt">'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+' دكتور 👋</h2><p class="sub">'+new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})+'</p><button class="hero" onclick="AY.visit()"><span style="font-size:28px">🩺</span>معاينة جديدة</button><div class="grid g3"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows?'<table><tr><th>المريض</th><th>التشخيص</th><th>التاريخ</th></tr>'+rows+'</table>':'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
 };
 const MORE={doctor:['queue','appts','visits','rx','exp','rep'],nurse:['appts','visits','rx']};
 window.render=function(){

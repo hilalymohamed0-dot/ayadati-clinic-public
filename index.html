@@ -195,7 +195,7 @@ function render(){
  groups.map(g=>{const items=g[1].filter(i=>!restrictedTab(i[0]));return items.length?`<div class="grp">${g[0]}</div>`+items.map(i=>`<button class="it ${i[0]===tab?'on':''}" onclick="go('${i[0]}')"><span>${i[1]}</span>${i[2]}</button>`).join(''):''}).join('');
  $('ttl').textContent=names[tab];
  const v={home,patients,queue,appts,rep:reports,set:settings,acc:accounts}[tab]||(SEC[tab]?()=>sec(tab):null);
- $('app').innerHTML=notice+(v?v():soon())+'<div class="foot">عيادتي © 2026 — نسخة تجريبية</div>';
+ $('app').innerHTML=notice+(v?v():soon())+'<div class="foot">عيادتي © 2026</div>';
  window.scrollTo(0,0);
 }
 const notice='<div class="note">البيانات تتزامن بين أجهزة العيادة. ملفات التحاليل المرفقة تبقى على الجهاز الذي أضافها. خذ نسخة احتياطية بشكل دوري.</div>';
@@ -446,6 +446,6 @@ showLogin();startAuth();
 <script src="drugs.js"></script>
 <script src="extras.js?v=3"></script>
 <script src="sync.js?v=3"></script>
-<script src="pro.js?v=6"></script>
+<script src="pro.js?v=7"></script>
 </body>
 </html>
