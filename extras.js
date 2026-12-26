@@ -250,13 +250,8 @@ window.secForm=function(t){
   }
 
   if(t==='visits'){
-    if(g('s_dx')){
-      disBox(g('s_dx'));
-    }
-
-    if(g('s_rs')){
-      visitReasonBox(g('s_rs'));
-    }
+  if(g('s_dx')) disBox(g('s_dx'));
+  if(g('s_rs')) visitReasonBox(g('s_rs'));
   }
 };
 
