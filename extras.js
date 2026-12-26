@@ -60,8 +60,8 @@ function drugs(q){
   const a=[],b=[],c=[];
 
   for(const d of window.DRUGS||[]){
-    const n=d[0].toUpperCase();
-    const i=d[1].toUpperCase();
+    const n=String(d[0]||'').toUpperCase();
+    const i=String(d[1]||'').toUpperCase();
 
     if(n.startsWith(q))a.push(d);
     else if(i.startsWith(q))b.push(d);
@@ -99,7 +99,6 @@ function drugBox(t){
   t.before(s,box);
 }
 
-/* التشخيص فقط: قائمة الأمراض الأصلية */
 function disBox(f){
   const btn=el('button',{
     type:'button',
@@ -138,9 +137,7 @@ function disBox(f){
   f.after(btn,wrap);
 }
 
-/* سبب الزيارة: أسباب يضيفها الطبيب فقط */
 function visitReasonBox(f){
-
   db.set=db.set||{};
   db.set.visitReasons=db.set.visitReasons||[];
 
@@ -180,7 +177,6 @@ function visitReasonBox(f){
   wrap.append(btn,box);
 
   if(userRole==='doctor'){
-
     const addBtn=el('button',{
       type:'button',
       textContent:'＋ إضافة سبب زيارة جديد',
@@ -203,9 +199,7 @@ function visitReasonBox(f){
       db.set.visitReasons.push(value);
 
       save();
-
       refresh();
-
       add(f,value,'، ');
 
       toast('تمت إضافة سبب الزيارة');
@@ -243,10 +237,13 @@ window.secForm=function(t){
   }
 
   if(t==='visits'){
+
+    // الأمراض تظهر في التشخيص فقط
     if(g('s_dx')){
       disBox(g('s_dx'));
     }
 
+    // سبب الزيارة له قائمة مستقلة
     if(g('s_rs')){
       visitReasonBox(g('s_rs'));
     }
