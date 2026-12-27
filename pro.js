@@ -39,13 +39,15 @@ const MAL=['محمد','أحمد','محمود','علي','عمر','خالد','عل
 function guess(n){const f=n.trim().split(/\s+/)[0]||'';if(MAL.includes(f))return 'ذكر';if(FEM.includes(f)||(f.length>2&&f.endsWith('ة')))return 'أنثى';return ''}
 function visit(pid){
   const waiting=db.queue.filter(x=>x.date===today()&&x.st!=='done');
-  openSheet('<h2>🩺 معاينة</h2><div id="v_wait"></div><label>المريض *</label><input id="v_p" list="v_l"><datalist id="v_l">'+db.patients.map(p=>'<option value="'+esc(p.name)+'">').join('')+'</datalist><label>العمر *</label><input id="v_age" type="number" inputmode="numeric"><small id="v_by"></small><label>الجنس</label><select id="v_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select><label>الهاتف (اختياري)</label><input id="v_tel" type="tel"><label>الحساسية (اختياري)</label><input id="v_alg"><div id="v_last"></div><label>سبب الزيارة *</label><input id="v_rs"><label>التشخيص</label><input id="v_dx"><label>الوصفة</label><div id="v_tpl"></div><textarea id="v_meds" rows="6"></textarea><div id="v_dose"></div><div id="v_labbox"></div><label>الأجرة</label><input id="v_fee" type="number" inputmode="numeric" value="'+esc(db.finance.settings.fee||'')+'"><label>المقبوض</label><input id="v_paid" type="number" inputmode="numeric"><div id="v_act"></div>');
+  openSheet('<h2>🩺 معاينة</h2><div id="v_wait"></div><label>المريض *</label><input id="v_p" list="v_l"><datalist id="v_l">'+db.patients.map(p=>'<option value="'+esc(p.name)+'">').join('')+'</datalist><label>رقم المريض</label><input id="v_mid" placeholder="يُعطى تلقائياً إذا تُرك فارغاً"><label>العمر *</label><input id="v_age" type="number" inputmode="numeric"><small id="v_by"></small><label>الجنس</label><select id="v_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select><label>الهاتف (اختياري)</label><input id="v_tel" type="tel"><label>الحساسية (اختياري)</label><input id="v_alg"><div id="v_last"></div><label>سبب الزيارة *</label><input id="v_rs"><label>التشخيص</label><input id="v_dx"><label>الوصفة</label><div id="v_tpl"></div><textarea id="v_meds" rows="6"></textarea><div id="v_dose"></div><div id="v_labbox"></div><label>الأجرة</label><input id="v_fee" type="number" inputmode="numeric" value="'+esc(db.finance.settings.fee||'')+'"><label>المقبوض</label><input id="v_paid" type="number" inputmode="numeric"><div id="v_act"></div>');
   const p=$('v_p'),m=$('v_meds');
   $('v_wait').appendChild(chips(waiting.map(x=>pname(x.pid)),n=>{p.value=n;last()}));
   function last(){
     const u=find(p.value),r=u&&db.rx.filter(x=>x.pid===u.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
     $('v_last').textContent='';
-    if(u){filled=true;age.value=u.age??'';sex.value=u.sex||'';tel.value=u.phone||'';alg.value=u.alg||'';year()}
+    if(u){filled=true;$('v_mid').value=u.mid||'';age.value=u.age??'';sex.value=u.sex||'';tel.value=u.phone||'';alg.value=u.alg||'';year()}
+    const first=u&&db.visits.filter(x=>x.pid===u.id&&x.rs).reverse().sort((a,b)=>(a.date||'').localeCompare(b.date||''))[0];
+    if(first)$('v_last').appendChild(el('p',{textContent:'سبب الزيارة الأولى ('+(first.date||'')+'): '+first.rs}));
     if(u&&u.alg)$('v_last').appendChild(el('b',{textContent:'⚠️ الحساسية: '+u.alg}));
     if(r)$('v_last').appendChild(chips(['↻ تكرار آخر وصفة ('+r.date+')'],()=>m.value=r.meds));
   }
@@ -53,7 +55,7 @@ function visit(pid){
   const year=()=>$('v_by').textContent=age.value!==''?'مواليد '+(new Date().getFullYear()-age.value)+' تقريباً':'';
   age.oninput=year;
   let filled=false,touched=false;sex.onchange=()=>touched=true;
-  p.oninput=()=>{if(!find(p.value)){if(filled){age.value=tel.value=alg.value=sex.value='';filled=false;year()}if(!touched)sex.value=guess(p.value)}last()};
+  p.oninput=()=>{if(!find(p.value)){if(filled){age.value=tel.value=alg.value=sex.value=$('v_mid').value='';filled=false;year()}if(!touched)sex.value=guess(p.value)}last()};
   p.onchange=last;
   const labs=el('input',{placeholder:'التحليل المطلوب',hidden:true});
   $('v_labbox').appendChild(chips(['＋ طلب تحليل'],()=>{labs.hidden=false;labs.focus()}));$('v_labbox').appendChild(labs);
@@ -78,7 +80,11 @@ function visit(pid){
     if(fee<0||paid<0||paid>fee)return toast('راجع المبالغ');
     let u=find(name);const id=uid();
     if(u&&u.age!=null&&u.age!==''&&Math.abs(u.age-age.value)>2&&!confirm('في مريض بنفس الاسم وعمره '+u.age+'. هو نفسه؟ إذا لا، ألغِ واكتب الاسم الثلاثي.'))return;
-    if(!u){db.n=(db.n||0)+1;u={id:uid(),mid:'P-'+String(db.n).padStart(4,'0'),name,dob:'',addr:'',chr:'',med:'',ops:'',note:''};db.patients.unshift(u)}
+    const num=x=>+String(x||'').replace(/\D/g,'')||0,mid=$('v_mid').value.trim();
+    if(mid&&db.patients.some(x=>x!==u&&String(x.mid)===mid))return toast('رقم المريض مستخدم لمريض آخر');
+    db.n=Math.max(db.n||0,num(mid),...db.patients.map(x=>num(x.mid)));
+    if(!u){u={id:uid(),mid:mid||'P-'+String(++db.n).padStart(4,'0'),name,dob:'',addr:'',chr:'',med:'',ops:'',note:''};db.patients.unshift(u)}
+    if(mid)u.mid=mid;
     Object.assign(u,{age:+age.value,by:new Date().getFullYear()-age.value,sex:sex.value,phone:tel.value.trim(),alg:alg.value.trim()});
     const who={pid:u.id,patientName:u.name};
     db.visits.push({id,...who,date:today(),rs,dx:$('v_dx').value.trim()});
