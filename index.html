@@ -220,8 +220,8 @@ function home(){
  <div class="stat"><span>بانتظار الطبيب</span><b>${db.patients.length||db.queue.length?w:'—'}</b></div>
  <div class="stat"><span>مواعيد قادمة</span><b>${db.appts.length?up:'—'}</b></div></div>
  <div class="panel"><div class="ph"><b>آخر ملفات المرضى</b><small>الأحدث</small></div>
- <table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>
- ${rec.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>
+ <table><tr><th>الرقم التسلسلي</th><th>الاسم</th><th>الهاتف</th></tr>
+ ${rec.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${esc(p.mid||'—')}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>
  ${rec.length?'':'<div class="empty">لا توجد ملفات بعد</div>'}</div>
  <div class="panel"><div class="ph"><b>الوصول السريع</b></div><div class="pb">
  <div class="qa"><button class="alt" onclick="patientForm()">♙ إضافة مريض</button><button class="alt" onclick="go('patients')">▤ ملفات المرضى</button>
@@ -229,20 +229,21 @@ function home(){
 }
 
 function patients(){
- const l=db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q));
+ const l=db.patients.filter(p=>(p.name+p.phone+(p.mid||'')).includes(q));
  return `<h2 class="pt">ملفات المرضى</h2><p class="sub">إضافة الملفات والبحث والتعديل وعرض التفاصيل.</p>
  <button class="main-btn" onclick="patientForm()">+ إضافة مريض</button>
- <div class="tools"><input style="flex:1;min-width:200px" placeholder="ابحث بالاسم أو الهاتف أو الرقم الطبي" value="${esc(q)}" oninput="q=this.value;list()">
+ <div class="tools"><input style="flex:1;min-width:200px" placeholder="ابحث بالاسم أو الهاتف أو الرقم التسلسلي" value="${esc(q)}" oninput="q=this.value;list()">
  <button class="alt" onclick="exp()">تصدير نسخة احتياطية</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div>
  <div class="panel"><div class="ph"><b>قائمة المرضى</b><small id="cnt">${db.patients.length} مريض</small></div><div id="plist">${plist(l)}</div></div>`;
 }
-function plist(l){return l.length?`<table><tr><th>الرقم الطبي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${p.mid}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
-function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+p.mid).includes(q)))}
+function plist(l){return l.length?`<table><tr><th>الرقم التسلسلي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${esc(p.mid||'—')}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
+function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+(p.mid||'')).includes(q)))}
 
 function patientForm(eid){
  const p=eid?db.patients.find(x=>x.id===eid):{},v=k=>esc(p[k]??'');
  openSheet(`<h2>${eid?'تعديل ملف المريض':'إضافة مريض جديد'}</h2>
- <label>اسم المريض *</label><input id="f_name" value="${v('name')}">
+ ${isDoctor()?`<label>الرقم التسلسلي</label><input id="f_mid" value="${v('mid')}">`:''}
+  <label>اسم المريض *</label><input id="f_name" value="${v('name')}">
  <label>العمر (بالسنوات) *</label><input id="f_age" type="number" inputmode="numeric" min="0" value="${v('age')}">
  <label>تاريخ الميلاد (اختياري)</label><input id="f_dob" type="date" value="${v('dob')}">
  <label>الجنس *</label><select id="f_sex"><option value="">اختر</option>${['ذكر','أنثى'].map(x=>`<option ${p.sex===x?'selected':''}>${x}</option>`).join('')}</select>
@@ -259,14 +260,17 @@ function savePatient(eid){
  const name=$('f_name').value.trim();if(!name)return toast('اكتب اسم المريض');
  const age=$('f_age').value.trim(),sex=$('f_sex').value;if(age===''||+age<0)return toast('اكتب العمر');if(!sex)return toast('اختر الجنس');
  const g=k=>$('f_'+k).value.trim(),d={name,age:+age,dob:$('f_dob').value,sex,phone:g('phone'),addr:g('addr'),chr:g('chr'),alg:g('alg'),med:g('med'),ops:g('ops'),note:g('note')};
+  if(isDoctor()){const m=$('f_mid').value.trim();
+    if(m&&db.patients.some(x=>x.id!==eid&&String(x.mid)===m))return toast('الرقم التسلسلي مستخدم لمريض آخر');
+    d.mid=m;}
  if(eid)Object.assign(db.patients.find(x=>x.id===eid),d);
- else{db.n++;db.patients.unshift({id:uid(),mid:'P-'+String(db.n).padStart(4,'0'),...d})}
+ else{db.n++;db.patients.unshift({id:uid(),mid:'',...d})}
  save();closeSheet();toast('تم حفظ الملف');render();
 }
 function pDetail(id){
  const p=db.patients.find(x=>x.id===id);if(!p)return;
  const f=(l,v)=>v?`<p><span>${l}</span>${esc(v)}</p>`:'';
- openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم الطبي',p.mid)}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}${isDoctor()?patientBillingBlock(id):''}</div>
+ openSheet(`<div class="det"><h2>${esc(p.name)}</h2>${f('الرقم التسلسلي',esc(p.mid))}${f('العمر',p.age!=null&&p.age!==''?p.age+' سنة':'')}${f('تاريخ الميلاد',p.dob)}${f('الجنس',p.sex)}${f('الهاتف',p.phone)}${f('العنوان',p.addr)}${f('الأمراض المزمنة',p.chr)}${f('الحساسية',p.alg)}${f('الأدوية المستمرة',p.med)}${f('العمليات السابقة',p.ops)}${f('ملاحظات',p.note)}${hist(id)}${isDoctor()?patientBillingBlock(id):''}</div>
  ${patientLabsBlock(id)}
  <div class="acts"><button class="sm alt" onclick="patientForm('${id}')">تعديل</button><button class="sm" onclick="addQueue('${id}')">إضافة للاستقبال</button><button class="sm alt" onclick="apptForm('${id}')">حجز موعد</button><button class="sm alt" onclick="secForm('visits','${id}')">زيارة</button><button class="sm alt" onclick="secForm('rx','${id}')">وصفة</button><button class="sm del" onclick="delPatient('${id}')">حذف</button></div>`);
 }
@@ -292,7 +296,7 @@ function addQueue(pid){
 const stl={wait:['بانتظار الطبيب','t-wait'],in:['عند الطبيب','t-in'],done:['انتهت الزيارة','t-done']};
 function queue(){
  const l=db.queue.filter(x=>x.date===today());
- const opts=db.patients.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.mid})</option>`).join('');
+ const opts=db.patients.map(p=>`<option value="${p.id}">${esc(p.name)} (${esc(p.mid||'—')})</option>`).join('');
  return `<h2 class="pt">استقبال المرضى</h2><p class="sub">أضف المريض عند وصوله وتابع دوره.</p>
  <div class="panel"><div class="pb"><select id="qsel"><option value="">اختر مريضاً</option>${opts}</select>
  <button class="full" onclick="const v=$('qsel').value;v?addQueue(v):toast('اختر مريضاً')">أضف إلى الانتظار</button></div></div>
