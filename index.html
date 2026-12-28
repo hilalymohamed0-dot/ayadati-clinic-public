@@ -470,10 +470,102 @@ const AYADATI_BUILD_NUMBER = 2;
 
 let ayadatiUpdateChecked = false;
 
+
 async function checkAyadatiUpdates() {
     try {
-        if (ayadatiUpdateChecked) return;
         if (!currentUser || !fs || !navigator.onLine) return;
+
+        // WINDOWS DESKTOP UPDATE
+        if (
+            window.ayadatiDesktop &&
+            typeof window.ayadatiDesktop.checkForUpdates === "function"
+        ) {
+            if (window.ayadatiWindowsUpdateChecked) return;
+
+            const currentVersion =
+                await window.ayadatiDesktop.getAppVersion();
+
+            const compareVersions = (a, b) => {
+                const A = String(a).split(".").map(Number);
+                const B = String(b).split(".").map(Number);
+
+                for (let i = 0; i < 3; i++) {
+                    const x = A[i] || 0;
+                    const y = B[i] || 0;
+
+                    if (x > y) return 1;
+                    if (x < y) return -1;
+                }
+
+                return 0;
+            };
+
+            const snapshot = await fs.collection("app_releases")
+                .where("platform", "==", "windows")
+                .get();
+
+            const releases = snapshot.docs
+                .map(doc => doc.data())
+                .filter(item =>
+                    item.status === "published" &&
+                    /^\d+\.\d+\.\d+$/.test(String(item.version || "")) &&
+                    compareVersions(item.version, currentVersion) > 0
+                )
+                .sort((a, b) =>
+                    compareVersions(b.version, a.version)
+                );
+
+            window.ayadatiWindowsUpdateChecked = true;
+
+            if (!releases.length) return;
+
+            const latest = releases[0];
+
+            openSheet(`
+                <h2>يتوفر تحديث جديد لعيادتي 🎉</h2>
+
+                <p class="sub">
+                    الإصدار ${esc(latest.version)}
+                </p>
+
+                <div class="card">
+                    <b>ما الجديد؟</b>
+                    <p style="white-space:pre-wrap;margin-top:8px">
+                        ${esc(latest.notes || "تحسينات جديدة في التطبيق.")}
+                    </p>
+                </div>
+
+                <div class="note">
+                    سيتم تنزيل التحديث، وبعد اكتماله ستظهر رسالة لتأكيد التثبيت.
+                </div>
+
+                <button class="alt full" onclick="closeSheet()">
+                    إغلاق
+                </button>
+            `);
+
+            const result =
+                await window.ayadatiDesktop.checkForUpdates(latest);
+
+            if (!result || !result.success) {
+                window.ayadatiWindowsUpdateChecked = false;
+
+                openSheet(`
+                    <h2>تعذر بدء التحديث</h2>
+                    <div class="note">
+                        ${esc(result?.message || "حاول مرة أخرى لاحقاً.")}
+                    </div>
+                    <button class="alt full" onclick="closeSheet()">
+                        إغلاق
+                    </button>
+                `);
+            }
+
+            return;
+        }
+
+        // ANDROID UPDATE - ORIGINAL SYSTEM
+        if (ayadatiUpdateChecked) return;
 
         const platform = window.Capacitor?.getPlatform?.();
 
@@ -507,6 +599,7 @@ async function checkAyadatiUpdates() {
 
         try {
             const parsed = new URL(updateUrl);
+
             if (!["https:", "http:"].includes(parsed.protocol)) {
                 updateUrl = "";
             }
@@ -553,6 +646,15 @@ async function checkAyadatiUpdates() {
         console.error("Ayadati update check:", error);
     }
 }
+
+/* الفحص بعد نجاح تسجيل الدخول وتجهيز التطبيق */
+const ayadatiOriginalShowApp = window.showApp;
+
+window.showApp = function() {
+    ayadatiOriginalShowApp();
+    checkAyadatiUpdates();
+};
+
 
 /* الفحص بعد نجاح تسجيل الدخول وتجهيز التطبيق */
 const ayadatiOriginalShowApp = window.showApp;
