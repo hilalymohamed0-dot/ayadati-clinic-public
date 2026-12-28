@@ -229,15 +229,17 @@ function home(){
 }
 
 function patients(){
- const l=db.patients.filter(p=>(p.name+p.phone+(p.mid||'')).includes(q));
+ const l=findP();
  return `<h2 class="pt">ملفات المرضى</h2><p class="sub">إضافة الملفات والبحث والتعديل وعرض التفاصيل.</p>
  <button class="main-btn" onclick="patientForm()">+ إضافة مريض</button>
- <div class="tools"><input style="flex:1;min-width:200px" placeholder="ابحث بالاسم أو الهاتف أو الرقم التسلسلي" value="${esc(q)}" oninput="q=this.value;list()">
+ <div class="tools"><input style="flex:1;min-width:200px" placeholder="ابحث بالاسم أو الهاتف أو الرقم التسلسلي" value="${esc(q)}" type="search" enterkeyhint="search" oninput="q=this.value;filterPatients()" onkeydown="if(event.key==='Enter')this.blur()">
  <button class="alt" onclick="exp()">تصدير نسخة احتياطية</button><button class="alt" onclick="$('imp').click()">استيراد نسخة</button></div>
  <div class="panel"><div class="ph"><b>قائمة المرضى</b><small id="cnt">${db.patients.length} مريض</small></div><div id="plist">${plist(l)}</div></div>`;
 }
 function plist(l){return l.length?`<table><tr><th>الرقم التسلسلي</th><th>الاسم</th><th>الهاتف</th></tr>${l.map(p=>`<tr onclick="pDetail('${p.id}')"><td>${esc(p.mid||'—')}</td><td>${esc(p.name)}</td><td>${esc(p.phone||'—')}</td></tr>`).join('')}</table>`:'<div class="empty">لا توجد ملفات مرضى</div>'}
-function list(){$('plist').innerHTML=plist(db.patients.filter(p=>(p.name+p.phone+(p.mid||'')).includes(q)))}
+function sKey(v){return String(v??'').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>d.charCodeAt(0)-1632).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-1776).replace(/\s+/g,' ').trim()}
+function findP(){const k=sKey(q);return db.patients.filter(p=>[p.name,p.phone,p.mid].some(v=>sKey(v).includes(k)))}
+function filterPatients(){$('plist').innerHTML=q&&!findP().length?'<div class="empty">لا يوجد مريض مطابق</div>':plist(findP())}
 
 function patientForm(eid){
  const p=eid?db.patients.find(x=>x.id===eid):{},v=k=>esc(p[k]??'');
@@ -646,15 +648,6 @@ async function checkAyadatiUpdates() {
         console.error("Ayadati update check:", error);
     }
 }
-
-/* الفحص بعد نجاح تسجيل الدخول وتجهيز التطبيق */
-const ayadatiOriginalShowApp = window.showApp;
-
-window.showApp = function() {
-    ayadatiOriginalShowApp();
-    checkAyadatiUpdates();
-};
-
 
 /* الفحص بعد نجاح تسجيل الدخول وتجهيز التطبيق */
 const ayadatiOriginalShowApp = window.showApp;
