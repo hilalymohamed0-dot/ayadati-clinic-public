@@ -463,5 +463,104 @@ showLogin();startAuth();
 <script src="extras.js?v=4"></script>
 <script src="sync.js?v=4"></script>
 <script src="pro.js?v=10"></script>
+ <script>
+/* AYADATI UPDATE CHECKER */
+const AYADATI_VERSION = "1.0.0";
+const AYADATI_BUILD_NUMBER = 1;
+
+let ayadatiUpdateChecked = false;
+
+async function checkAyadatiUpdates() {
+    try {
+        if (ayadatiUpdateChecked) return;
+        if (!currentUser || !fs || !navigator.onLine) return;
+
+        const platform = window.Capacitor?.getPlatform?.();
+
+        if (platform !== "android") return;
+
+        const snapshot = await fs.collection("app_releases")
+            .where("platform", "==", "android")
+            .get();
+
+        const releases = snapshot.docs
+            .map(doc => doc.data())
+            .filter(item =>
+                item.status === "published" &&
+                Number(item.buildNumber) > AYADATI_BUILD_NUMBER
+            )
+            .sort((a, b) =>
+                Number(b.buildNumber) - Number(a.buildNumber)
+            );
+
+        ayadatiUpdateChecked = true;
+
+        if (!releases.length) return;
+
+        const latest = releases[0];
+
+        const notes = latest.notes ||
+            "تحسينات جديدة في التطبيق.";
+
+        let updateUrl = latest.downloadUrl ||
+            latest.storeUrl || "";
+
+        try {
+            const parsed = new URL(updateUrl);
+            if (!["https:", "http:"].includes(parsed.protocol)) {
+                updateUrl = "";
+            }
+        } catch (e) {
+            updateUrl = "";
+        }
+
+        openSheet(`
+            <h2>يتوفر تحديث جديد لعيادتي 🎉</h2>
+
+            <p class="sub">
+                الإصدار ${esc(latest.version)}
+            </p>
+
+            <div class="card">
+                <b>ما الجديد؟</b>
+                <p style="white-space:pre-wrap;margin-top:8px">
+                    ${esc(notes)}
+                </p>
+            </div>
+
+            ${latest.mandatory
+                ? '<div class="note">هذا تحديث مهم للتطبيق.</div>'
+                : ''
+            }
+
+            ${updateUrl
+                ? `<a href="${esc(updateUrl)}"
+                     target="_blank"
+                     rel="noopener"
+                     class="full"
+                     style="display:block;text-align:center;background:var(--g);color:white;padding:14px;border-radius:14px;text-decoration:none;margin-top:14px">
+                     الانتقال إلى التحديث
+                   </a>`
+                : '<div class="note">رابط التحديث غير متوفر حالياً.</div>'
+            }
+
+            <button class="alt full" onclick="closeSheet()">
+                إغلاق
+            </button>
+        `);
+
+    } catch (error) {
+        console.error("Ayadati update check:", error);
+    }
+}
+
+/* الفحص بعد نجاح تسجيل الدخول وتجهيز التطبيق */
+const ayadatiOriginalShowApp = window.showApp;
+
+window.showApp = function() {
+    ayadatiOriginalShowApp();
+    checkAyadatiUpdates();
+};
+ </script>
 </body>
 </html>
