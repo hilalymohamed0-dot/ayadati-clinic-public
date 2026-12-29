@@ -1,9 +1,11 @@
-/* موظفو العيادة فقط: نخزن ملفات الواجهة المحددة، لا قاعدة البيانات أو الطلبات */
-const CACHE='ayadati-shell-exam-r3.7';
-const ROOT=new URL('./',self.location.href);
-const CORE=['./','index.html','icon-192.png','icon-512.png','manifest.json','drugs.js?v=37','extras.js?v=37','pro.js?v=37','sync.js?v=37'];
-const PATHS=new Set(CORE.map(k=>new URL(k,ROOT).href));
-const LIBS=new Set(['app','auth','firestore'].map(k=>'https://www.gstatic.com/firebasejs/10.12.2/firebase-'+k+'-compat.js'));
-self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(CORE.map(path=>new Request(new URL(path,ROOT),{cache:'reload'})));await Promise.allSettled([...LIBS].map(async url=>{const res=await fetch(url,{mode:'no-cors'});if(res.ok||res.type==='opaque')await cache.put(url,res)}))})()));
-self.addEventListener('activate',event=>event.waitUntil((async()=>{const keys=await caches.keys();for(const k of keys)if(k!==CACHE&&/^(ayadati-shell-exam-r|ayadati-shell-v1$|ayadati-v1$)/.test(k))await caches.delete(k);await self.clients.claim()})()));
-self.addEventListener('fetch',event=>{const req=event.request;if(req.method!=='GET')return;const url=req.url;if(!PATHS.has(url)&&!LIBS.has(url))return;event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const res=await fetch(req);if(res.ok||res.type==='opaque')await cache.put(req,res.clone()).catch(()=>{});return res}catch{return await cache.match(req)||Response.error()}})())});
+const C='ayadati-shell-v1';
+const SHELL=["./icon-192.png", "./manifest.json", "drugs.js", "extras.js?v=3", "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap", "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js", "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js", "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js", "manifest.json", "pro.js?v=9", "sync.js?v=4", "./", "./index.html"];
+const SKIP=['firestore.googleapis.com','identitytoolkit.googleapis.com','securetoken.googleapis.com','www.googleapis.com'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>Promise.all(SHELL.map(u=>{const x=new URL(u,location.href);return fetch(new Request(x.href,x.origin===location.origin?{}:{mode:'no-cors'})).then(r=>c.put(x.href,r)).catch(()=>{})}))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  const r=e.request,u=new URL(r.url);
+  if(r.method!=='GET'||SKIP.includes(u.hostname)||!/^https?:$/.test(u.protocol))return;
+  e.respondWith(fetch(r).then(res=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(async()=>
+    (await caches.match(r))||(await caches.match(r,{ignoreSearch:true}))||(r.mode==='navigate'?await caches.match('./index.html'):Response.error())));
+});

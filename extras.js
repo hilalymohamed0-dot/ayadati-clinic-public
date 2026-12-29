@@ -1,39 +1,66 @@
-/* IFT | دليل التشخيص والوصفة. قوائم الأطباء القديمة تبقى منفصلة عن بيانات الزيارات. */
-(()=>{
-'use strict';
+(function(){
 const DIS=['زكام (رشح)','إنفلونزا','التهاب البلعوم','التهاب اللوزتين','التهاب الأذن الوسطى','التهاب الجيوب','التهاب الأنف التحسسي','التهاب القصبات','ذات الرئة','ربو','COPD (انسداد رئوي مزمن)','ارتفاع ضغط الدم','انخفاض الضغط','السكري نمط 1','السكري نمط 2','ارتفاع شحوم الدم','نقص تروية قلبية','خناق الصدر','قصور القلب','اضطراب نظم القلب','التهاب المعدة','القلس المعدي المريئي','قرحة هضمية','التهاب المعدة والأمعاء','إسهال','إمساك','القولون العصبي','حصيات مرارية','التهاب الزائدة','التهاب الكبد','بواسير','التهاب المجاري البولية','حصيات كلوية','قصور كلوي','ضخامة البروستات','فقر دم بعوز الحديد','عوز فيتامين د','عوز فيتامين B12','قصور الدرق','فرط نشاط الدرق','السمنة','النقرس','صداع توتري','الشقيقة','دوار','صرع','اكتئاب','قلق','أرق','ألم أسفل الظهر','انزلاق غضروفي','خشونة المفاصل','التهاب المفاصل الرثياني','هشاشة العظام','شد عضلي','التواء مفصل','أكزيما','شرى (تحسس جلدي)','حب الشباب','فطور جلدية','جرب','الصدفية','التهاب الملتحمة','حمى مجهولة السبب','لشمانيا','الحمى المالطية','التيفوئيد','جدري الماء','طفيليات معوية','مراجعة دورية'];
-const {ico}=IFT, norm=x=>sKey(String(x||'').trim()), tx=x=>String(x||'').trim();
-const arr=k=>Array.isArray(db.set[k])?db.set[k]:[];
-const A=window.AY=window.AY||{};
-function node(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
-function action(label,fn,cls='sm alt'){const n=node('button',cls,label);n.type='button';n.onclick=fn;return n}
-function emit(el){el.dispatchEvent(new Event('input',{bubbles:true}))}
-function put(field,text,sep='، '){if(!text)return;field.value=(field.value.trimEnd()?field.value.trimEnd()+sep:'')+text;emit(field)}
-function protect(fn){if(!isDoctor()){toast('المكتبة متاحة للتعديل من حساب الطبيب');return false}const keep=JSON.stringify(db.set);fn();if(save()===false){db.set=JSON.parse(keep);return false}return true}
-const distinct=values=>[...new Map(values.filter(x=>typeof x==='string'&&x.trim()).map(x=>[norm(x),x])).values()];
-function allWords(k){return distinct((k==='diagnoses'?DIS:[]).concat(arr(k)))}
-function entries(k){const words=allWords(k),freq=new Map();for(const v of db.visits)for(const x of String(v[k==='diagnoses'?'dx':'rs']||'').split(/[،,;؛]/)){const key=norm(x);freq.set(key,(freq.get(key)||0)+1)}return words.sort((a,b)=>(freq.get(norm(b))||0)-(freq.get(norm(a))||0))}
-function termBox(field,kind){if(!field||field.dataset.iftPicker)return;field.dataset.iftPicker=kind;const rs=kind==='reasons',title=rs?'أسباب الزيارة':'التشخيصات',word=rs?'سبب':'تشخيص',wrap=node('div','ay-terms'),top=node('div','ay-termtools'),box=node('div','ay-options'),list=node('div','ay-list'),query=node('input'),footer=node('div','ay-termbottom');box.hidden=true;query.type='search';query.autocomplete='off';query.placeholder=rs?'ابحث في أسباب الزيارة أو أضف سبباً':'ابحث في الأمراض أو أضف تشخيصاً';query.id=field.id+'_search';const toggle=action('','' , 'ay-soft');toggle.onclick=()=>{box.hidden=!box.hidden;if(!box.hidden){query.value='';draw();query.focus()}else redrawTop()};const quick=node('div','ay-frequent');
- function append(item,fromPartial=false){let lines=field.value.split(/[،,;؛]/).map(tx).filter(Boolean);if(fromPartial)lines.pop();if(!lines.some(v=>norm(v)===norm(item)))lines.push(item);field.value=lines.join('، ');emit(field);box.hidden=true;quick.replaceChildren();redrawTop()}
- function redrawTop(){toggle.textContent=title+'  ·  '+allWords(kind).length;top.querySelector('.ay-add-term')?.remove();const v=tx(field.value.split(/[،,;؛]/).at(-1));if(isDoctor()&&v&&!allWords(kind).some(x=>norm(x)===norm(v)))top.append(action('＋ حفظ '+word+' بالقائمة',()=>insert(v,false),'ay-add-term ay-soft'))}
- function insert(v,alsoPick){if(!v||!norm(v)||/[،,;؛]/.test(v)||v.length>130)return toast('أدخل اسماً واحداً قصيراً لهذه القائمة');let present=allWords(kind).find(x=>norm(x)===norm(v));if(!present&&!protect(()=>db.set[kind]=[...arr(kind),v]))return;if(alsoPick)append(present||v);toast(present?'موجود مسبقاً':'أُضيف إلى '+title);redrawTop();query.value='';draw()}
- function draw(){const q=norm(query.value);const words=entries(kind).filter(t=>norm(t).includes(q));list.replaceChildren();if(!words.length)list.append(node('div','ay-none',q?'لا تطابق. يمكنك إضافة التعبير للقائمة.':'القائمة فارغة. اكتب سبباً واضغط إضافة.'));for(const item of words){const row=node('div','ay-option');row.append(action(item,()=>append(item),'ay-item'));if(isDoctor()&&arr(kind).includes(item)&&!(kind==='diagnoses'&&DIS.includes(item))){const rm=action('إزالة',()=>{if(confirm('إزالة «'+item+'» من قائمة الاقتراحات فقط؟ تبقى في الزيارات القديمة.')&&protect(()=>db.set[kind]=arr(kind).filter(t=>t!==item))){draw();redrawTop()}},'ay-remove');row.append(rm)}list.append(row)}}
- const bar=node('div','ay-searchbar');bar.append(query);if(isDoctor())bar.append(action('إضافة',()=>insert(tx(query.value),true),'sm'));box.append(bar,list,footer);footer.append(node('small','',rs?'شكوى المريض كما يصفها، لا تُنسخ إلى التشخيص.':'يختار الطبيب التشخيص، ولا يُستنتج من الشكوى.'));query.oninput=draw;query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(isDoctor())insert(tx(query.value),true)}};
- field.addEventListener('input',()=>{redrawTop();quick.replaceChildren();const q=norm(field.value.split(/[،,;؛]/).at(-1));if(q&&document.activeElement===field)for(const item of entries(kind).filter(t=>norm(t).includes(q)&&t!==tx(field.value.split(/[،,;؛]/).at(-1))).slice(0,6))quick.append(action(item,()=>append(item,true),'ay-chip'))});top.append(toggle);wrap.append(quick,top,box);field.after(wrap);redrawTop();
+const css=document.createElement('style');css.textContent='.pick{max-height:220px;overflow:auto}.pick button{display:block;width:100%;text-align:start;padding:10px;margin:3px 0;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;font:inherit}';document.head.appendChild(css);
+const el=(tag,p)=>Object.assign(document.createElement(tag),p);
+function finder(search,limit){
+  const box=el('div',{className:'pick'});
+  search.addEventListener('input',()=>limit(box,search.value.trim()));return box;
 }
-function disBox(f){termBox(f,/_(rs)$/.test(f.id)?'reasons':'diagnoses')}
-const list=()=>Array.isArray(window.DRUGS)?window.DRUGS:[],key=d=>d[0]+' '+d[2],code=d=>JSON.stringify(d),manual=()=>arr('moreDrugs').filter(x=>x&&typeof x.name==='string').map(x=>[x.name,x.ingredient||'',x.strength||'',x.form||'']);
-const stars=()=>arr('favoriteDrugs'), star=d=>stars().includes(code(d));const index=()=>list().concat(manual());
-const upper=v=>String(v||'').toUpperCase().trim().replace(/\s+/g,' ');
-function matches(q){const text=upper(q),usage=db.set.use||{};if(text.length<2)return [];const out=[];for(const d of index()){const n=upper(d[0]),i=upper(d[1]),form=upper(d[3]);const score=n===text?6:n.startsWith(text)?5:i.startsWith(text)?4:n.includes(text)?3:i.includes(text)?2:form.includes(text)?1:0;if(score)out.push({d,score:score+Number(star(d))*10,n:+usage[key(d)]||0})}return out.sort((a,b)=>b.score-a.score||b.n-a.n).map(x=>x.d)}
-function count(text){const u=db.set.use=db.set.use||{},lines=String(text).split('\n').map(tx),seen=new Set();for(const d of index()){let k=key(d);if(!seen.has(k)&&lines.some(l=>l===k||l.startsWith(k+' ')||l.startsWith(k+'\t'))){seen.add(k);u[k]=(Number(u[k])||0)+1}}}
-function drugBox(t){if(!t||t.dataset.drugSearch)return;t.dataset.drugSearch='yes';let mode='search',limit=40;const wrap=node('div','ay-drugs'),bar=node('div','ay-termtools'),field=node('input'),box=node('div','ay-druglist'),hint=node('small','ay-nudge'),editor=node('div','ay-editor');field.id=t.id+'_drug';field.placeholder='اكتب اسم الدواء أو المادة الفعّالة';field.dir='auto';field.type='search';field.autocomplete='off';field.setAttribute('aria-label','البحث في دليل الأدوية');hint.setAttribute('aria-live','polite');editor.hidden=true;
- const fav=action('المفضلة',()=>{mode=mode==='fav'?'search':'fav';field.value='';draw()},'ay-soft');const recent=action('الأكثر استخداماً',()=>{mode=mode==='use'?'search':'use';field.value='';draw()},'ay-soft');bar.append(fav,recent);if(isDoctor()){bar.append(action('＋ مستحضر خاص',()=>{editor.hidden=!editor.hidden},'ay-soft'));const input=['الاسم التجاري','المادة الفعالة','التركيز كما على العبوة','الشكل الدوائي'].map(ph=>{const e=node('input');e.placeholder=ph;e.dir='auto';editor.append(e);return e});editor.append(action('حفظ في الدليل',()=>{const d=input.map(e=>tx(e.value));if(d.some(x=>!x||x.length>155))return toast('أكمل البيانات الأربعة كما تظهر على العبوة');if(index().some(x=>upper(code(x))===upper(code(d))))return toast('هذا المستحضر موجود');const [name,ingredient,strength,form]=d;if(!protect(()=>db.set.moreDrugs=[...arr('moreDrugs'),{name,ingredient,strength,form}]))return;input.forEach(e=>e.value='');editor.hidden=true;field.value=name;mode='search';draw();toast('أضيف المستحضر إلى المكتبة الخاصة فقط')},'sm'))}
- function choose(d){const line=key(d)+(d[3]?' — '+d[3]:'');if(t.value.split('\n').some(v=>v.trim().startsWith(line))&&!confirm('المستحضر موجود بالمسودة. إضافته مرة أخرى؟'))return;put(t,line,'\n');field.value='';mode='search';draw();t.focus();t.selectionStart=t.selectionEnd=t.value.length}
- function draw(){let results=[];const q=tx(field.value),usage=db.set.use||{};if(mode==='fav')results=index().filter(star);else if(mode==='use')results=index().filter(d=>usage[key(d)]>0).sort((x,y)=>usage[key(y)]-usage[key(x)]).slice(0,30);else results=matches(q);box.replaceChildren();fav.classList.toggle('selected',mode==='fav');recent.classList.toggle('selected',mode==='use');box.hidden=!results.length;
- const n=list().length;hint.textContent=mode==='search'&&q.length<2?(n?`${n.toLocaleString('en-US')} سجل من الدليل الأصلي · ابدأ بحرفين أو أكثر`:'دليل الأدوية غير محمّل. راجع ملف drugs.js'):results.length?`${results.length} نتيجة · اختر الشكل والتركيز، ثم راجع نص الوصفة.`:mode==='fav'?'لم تحفظ مفضلات بعد. استخدم النجمة بجانب المستحضر.':mode==='use'?'لم تُسجّل اختيارات بعد.':'لا توجد نتيجة مطابقة.';
- for(const d of results.slice(0,limit)){const row=node('div','ay-drow'),pick=action('',()=>choose(d),'ay-dpick');const title=node('b','',d[0]),note=node('small','',d[1]),strength=node('span','ay-strength',d[2]),form=node('span','ay-form',d[3]);title.dir=note.dir=strength.dir='auto';pick.append(title,note,strength,form);row.append(pick);if(isDoctor()){const favbtn=action(star(d)?'★':'☆',()=>{if(protect(()=>db.set.favoriteDrugs=star(d)?stars().filter(x=>x!==code(d)):[...stars(),code(d)])){let top=box.scrollTop;draw();box.scrollTop=top}},'ay-star');favbtn.setAttribute('aria-label',star(d)?'إزالة من المفضلة':'إضافة للمفضلة');row.append(favbtn)}box.append(row)}if(results.length>limit)box.append(action('عرض المزيد',()=>{let top=box.scrollTop;limit+=40;draw();box.scrollTop=top},'sm alt full'))}
- field.oninput=()=>{mode='search';limit=40;draw();box.scrollTop=0};wrap.append(field,bar,editor,hint,box);t.before(wrap);draw()}
-Object.assign(A,{disBox,drugBox,put,action,node,protect,allWords,diagnoses:DIS.slice(),matches,count,arr});
-const legacy=window.secForm;window.secForm=function(t,...args){legacy(t,...args);if(t==='rx')drugBox($('s_meds'));if(t==='visits'){disBox($('s_rs'));disBox($('s_dx'))}};
+function fill(box,items,onpick){box.textContent='';items.forEach(([label,val])=>box.appendChild(el('button',{type:'button',textContent:label,onclick:()=>onpick(val)})))}
+function add(field,text,sep){field.value=field.value.trim()?field.value.trim()+sep+text:text}
+function drugs(q){
+  q=q.toUpperCase();if(q.length<2)return[];
+  const a=[],b=[],c=[];
+  for(const d of window.DRUGS||[]){
+    const n=d[0].toUpperCase(),i=d[1].toUpperCase();
+    if(n.startsWith(q))a.push(d);else if(i.startsWith(q))b.push(d);else if(n.includes(q)||i.includes(q))c.push(d);
+  }
+  const use=(db.set&&db.set.use)||{};return a.concat(b,c).sort((x,y)=>(use[y[0]+' '+y[2]]||0)-(use[x[0]+' '+x[2]]||0)).slice(0,60);
+}
+function drugBox(t){
+  const s=el('input',{placeholder:'🔍 ابحث عن دواء (مثال: FEX)',dir:'auto',autocomplete:'off'});
+  const box=finder(s,(bx,q)=>fill(bx,drugs(q).map(d=>[d[0]+' — '+d[2]+' — '+d[3]+' ('+d[1]+')',d[0]+' '+d[2]]),v=>{add(t,v+' ','\n');s.value='';bx.textContent='';t.focus()}));
+  t.before(s,box);
+}
+function reasonBox(f){
+  const btn=el('button',{type:'button',textContent:'＋ قائمة أسباب الزيارة'}),wrap=el('div',{hidden:true});
+  const s=el('input',{placeholder:'ابحث أو اكتب سبباً جديداً'}),box=el('div',{className:'pick'});
+  const list=()=>(db.set&&db.set.reasons)||[];
+  const store=l=>{db.set=db.set||{};db.set.reasons=l;save();show()};
+  const isDoc=()=>userRole==='doctor';
+  function show(){
+    const q=s.value.trim();
+    fill(box,list().filter(x=>x.includes(q)).map(x=>[x,x]),v=>{add(f,v,'، ');wrap.hidden=true});
+    if(isDoc())[...box.children].forEach(b=>{
+      const name=b.textContent,row=el('div'),del=el('button',{type:'button',textContent:'✕',onclick:()=>{if(confirm('حذف "'+name+'" من القائمة؟'))store(list().filter(x=>x!==name))}});
+      row.style.cssText='display:flex;gap:6px;align-items:center';b.style.flex='1';del.style.width='44px';
+      b.before(row);row.append(b,del);
+    });
+    if(!box.children.length)box.textContent=q?'لا يوجد سبب مطابق':'القائمة فارغة';
+  }
+  const plus=el('button',{type:'button',textContent:'＋ إضافة إلى القائمة',onclick:()=>{
+    const v=s.value.trim();if(!v)return toast('اكتب السبب أولاً');
+    s.value='';if(list().includes(v))return show();store([...list(),v]);toast('تمت الإضافة');
+  }});
+  s.addEventListener('input',show);wrap.append(s);if(isDoc())wrap.append(plus);wrap.append(box);
+  btn.onclick=()=>{wrap.hidden=!wrap.hidden;s.value='';show()};
+  f.after(btn,wrap);
+}
+function disBox(f){
+  if(f.id==='s_rs'||f.id==='v_rs')return reasonBox(f);
+  const btn=el('button',{type:'button',textContent:'＋ اختر من قائمة الأمراض'}),wrap=el('div',{hidden:true});
+  const s=el('input',{placeholder:'ابحث عن مرض'});
+  const show=(bx,q)=>fill(bx,[...DIS].sort((x,y)=>(db.visits||[]).filter(v=>v.dx===y).length-(db.visits||[]).filter(v=>v.dx===x).length).filter(x=>x.includes(q)).map(x=>[x,x]),v=>{add(f,v,'، ');wrap.hidden=true});
+  const box=finder(s,show);wrap.append(s,box);
+  btn.onclick=()=>{wrap.hidden=!wrap.hidden;s.value='';show(box,'')};
+  f.after(btn,wrap);
+}
+window.AY={drugBox,disBox,count(text){db.set=db.set||{};const u=db.set.use=db.set.use||{};for(const d of window.DRUGS||[]){const k=d[0]+' '+d[2];if(text.includes(k))u[k]=(u[k]||0)+1}}};
+const orig=window.secForm;
+window.secForm=function(t){
+  orig.apply(this,arguments);
+  const g=id=>document.getElementById(id);
+  if(t==='rx'&&g('s_meds'))drugBox(g('s_meds'));
+  if(t==='visits')['s_rs','s_dx'].forEach(id=>g(id)&&disBox(g(id)));
+};
 })();

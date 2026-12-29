@@ -1,92 +1,126 @@
-/* عيادتي | المعاينة الموحّدة — واجهة AY.visit الأصلية وحقول العيادة القديمة */
-(()=>{'use strict';
-const {ico,inp,val,opt,chief,findDoc,docId,doc,doctors,btn,add,option}=IFT;
-const {node,action,protect,put,arr}=AY;
-const shortcuts=['حبة × 1','حبة × 2','حبة × 3','قبل الأكل','بعد الأكل','عند اللزوم','3 أيام','5 أيام','7 أيام','شهر'];
-const ID=['v_p','v_mid','v_age','v_sex','v_tel','v_alg','v_doc','v_rs','v_dx','v_bp','v_tp','v_pl','v_wt','v_ht','v_cc','v_ex','v_tx','v_special','v_meds','v_lab','v_fee','v_paid','v_next','v_time'];
-const fmt=n=>Number(n).toLocaleString('en-US',{maximumFractionDigits:4});
-const suggestions={'طب الأطفال':'مخطط النمو والملاحظات','طب الأسنان':'رقم السن والإجراء','العيون':'قياس النظر','الجلدية':'موقع الشكوى','النسائية':'تاريخ المراجعة الخاصة','القلبية':'ملاحظات التخطيط','العظام':'موضع الإصابة'};
-let ctx=null;
-const mine=()=>ctx&&isDoctor()&&currentUser?.uid===ctx.uid&&window.iftClinicId===ctx.clinic&&$('ayExam')&&$('sheet').classList.contains('on');
-function slot(){return 'ift.examdraft.v1.'+JSON.stringify([!!window.iftDemo,window.iftClinicId,currentUser?.uid])}
-function getDraft(){try{return JSON.parse(sessionStorage.getItem(slot()))}catch{return null}}
-function wipeDraft(){try{sessionStorage.removeItem(slot())}catch{}}
-function memo(){if(!mine()||ctx.saving||ctx.picking)return;const values=Object.fromEntries(ID.map(k=>[k,$(k)?.value||'']));const d={values,id:ctx.id,explicit:ctx.explicit||'',qid:ctx.qid||'',stamp:ctx.stamp,at:new Date().toISOString(),day:today(),exam:ctx.exam,links:ctx.links};try{sessionStorage.setItem(slot(),JSON.stringify(d));$('v_draft').textContent='مسودة في هذا التبويب فقط'}catch{$('v_draft').textContent='تعذّر تخزين المسودة محلياً'}}
-function entry(id,qlink){if(!isDoctor()||!currentUser)return toast('المعاينة متاحة للطبيب');menu(0);const draft=getDraft();if(draft&&!db.visits.some(v=>v.id===draft.exam)){
-  openSheet(`<h2>لديك مسودة معاينة</h2><div class="note">${esc(draft.values?.v_p||'مريض جديد')} · ${esc(draft.day)}<br>لم تُحفظ كزيارة. المسودة مؤقتة في هذا التبويب، ومخصصة لهذا الحساب.</div><div class="tools" id="v_restore"></div>`);
-  $('v_restore').append(action('استكمال المسودة',()=>{if(draft.id&&!db.patients.some(p=>p.id===draft.id))return toast('الملف المرتبط لم يعد موجوداً، راجع التغييرات');if(draft.day!==today()&&!confirm('هذه المسودة من يوم سابق. حفظها سيُسجّل زيارة بتاريخ اليوم، راجع كل الحقول.'))return;start(draft.id,draft.qid,draft)},''),action('بدء معاينة أخرى',()=>{if(confirm('تجاهل المسودة السابقة نهائياً والبدء من جديد؟')){wipeDraft();start(id,qlink)}}),action('رجوع',closeSheet));return}
- start(id,qlink)
+(function(){
+const $=id=>document.getElementById(id),el=(t,p)=>Object.assign(document.createElement(t),p);
+const css=el('style',{textContent:'#vbtn{position:fixed;bottom:18px;inset-inline-end:14px;z-index:5;padding:14px 18px;border:0;border-radius:30px;background:#0f766e;color:#fff;font:inherit;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chips button{padding:6px 10px;border:1px solid #8886;border-radius:20px;background:transparent;color:inherit;font:inherit}#printRx{display:none}@media print{body>*{display:none!important}body>#printRx{display:block!important;white-space:pre-wrap;font-size:16px;padding:20px}}'});document.head.appendChild(css);
+document.head.appendChild(el('style',{textContent:`
+#authGate{background:linear-gradient(160deg,#083f39 0%,#0f766e 55%,#1aa597 100%)!important;flex-direction:column;gap:26px;overflow:auto;padding:max(24px,env(safe-area-inset-top)) 22px 24px!important}
+#authGate::before{content:'';position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='none' stroke='%23ffe9a8' stroke-width='1.2'%3E%3Crect x='25' y='25' width='40' height='40'/%3E%3Crect x='25' y='25' width='40' height='40' transform='rotate(45 45 45)'/%3E%3C/g%3E%3C/svg%3E");opacity:.1;pointer-events:none}
+.ahero{position:relative;text-align:center;color:#fff;animation:rise .6s ease both}
+.ahero img{width:96px;height:96px;border-radius:28px;box-shadow:0 0 0 6px #ffffff22,0 16px 40px #00000055}
+.ahero h1{font-size:34px;margin:14px 0 2px;letter-spacing:.5px}
+.ahero p{color:#f3d98b;font-size:15px}
+#authGate>form,#authGate>div:not(.ahero){position:relative;background:#fff!important;border:0!important;border-radius:28px!important;box-shadow:0 24px 60px #00000040!important;padding:26px!important;animation:rise .7s .1s ease both}
+#loginForm>div:first-child,#authGate>div:not(.ahero) h2{display:none!important}
+#loginForm label{font-weight:700;font-size:14px;color:#0f6f65;margin-top:14px}
+#loginForm input{background:#f1f7f6;border:1.5px solid transparent;border-radius:16px;padding:15px;font-size:16px}
+#loginForm input:focus{background:#fff;border-color:#168a7d;outline:0;box-shadow:0 0 0 4px #168a7d22}
+#authGate .full{background:linear-gradient(135deg,#0f6f65,#1aa597);border-radius:16px;padding:16px;font-size:18px;margin-top:22px;box-shadow:0 10px 22px #0f6f6540}
+#authGate .full:active{transform:scale(.98)}
+#authGate .full.alt{background:#fff;color:#0f6f65;border:1.5px solid #168a7d;box-shadow:none}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ahero,#authGate>form,#authGate>div{animation:none!important}}
+
+body{background:linear-gradient(180deg,#e3f1ef 0,#f3f6f8 260px) no-repeat,#f3f6f8}
+header{background:linear-gradient(135deg,#0d6358,#168a7d);border:0;box-shadow:0 4px 18px #0f6f6533}
+header h1,#menuBtn{color:#fff}header .pill{background:#ffffff2e;color:#fff}header .pill.off{background:#fbeae8;color:#c0392b}header button.alt{background:transparent;color:#fff;border:1px solid #ffffff66}
+.stat,.panel,.card{border:0;box-shadow:0 6px 20px #0f6f650f}
+.panel th{background:#e9f4f2;color:#0f6f65}
+.hero{width:100%;display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 4px;padding:22px;font-size:21px;border-radius:22px;background:linear-gradient(135deg,#0f6f65,#1aa597);box-shadow:0 10px 24px #0f6f6540}
+.hero:active{transform:scale(.98)}
+.g3{grid-template-columns:repeat(3,1fr);gap:10px}.g3 .stat{min-height:96px;padding:12px;border-radius:18px}.g3 .stat span{font-size:12.5px}.g3 .stat b{font-size:26px}
+.g3 .stat:nth-child(1){border-top:4px solid #168a7d}.g3 .stat:nth-child(2){border-top:4px solid #c98a1b}.g3 .stat:nth-child(3){border-top:4px solid #2e8b57}
+`}));
+const g=$('authGate');if(g)g.prepend(el('div',{className:'ahero',innerHTML:'<img src="icon-192.png" alt=""><h1>عيادتي</h1><p>إدارة العيادة بكل سهولة</p>'}));
+const paper=el('div',{id:'printRx',dir:'rtl'});document.body.appendChild(paper);
+const chips=(list,fn)=>{const d=el('div',{className:'chips'});list.forEach(x=>d.appendChild(el('button',{type:'button',textContent:x,onclick:()=>fn(x)})));return d};
+const add=(f,v,sep)=>{f.value=f.value.trim()?f.value.replace(/\s+$/,'')+sep+v:v};
+const find=n=>db.patients.find(p=>p.name.trim()===n.trim());
+const FEM=['فاطمة','عائشة','مريم','زينب','رغد','رهف','نور','هبة','سارة','لين','شهد','رنا','ريم','هدى','سلمى','دعاء','آلاء','إسراء','شيماء','ولاء','وفاء','سناء','غفران','أمل','سعاد','هند','ياسمين','جنى','تالا','ليلى','منى','سوسن','رهام','بتول','إيمان','حنان'];
+const MAL=['محمد','أحمد','محمود','علي','عمر','خالد','علاء','بهاء','ضياء','حسن','حسين','يوسف','إبراهيم','عبد','عبدالله','مصطفى','سامر','فادي','وسيم','أنس','بلال','حمزة','أسامة','عبيدة','حذيفة','قتيبة','معاوية','طلحة','يحيى','موسى','عيسى','كريم','ماهر','رامي','زياد','طارق','ياسر','مروان','وائل'];
+function guess(n){const f=n.trim().split(/\s+/)[0]||'';if(MAL.includes(f))return 'ذكر';if(FEM.includes(f)||(f.length>2&&f.endsWith('ة')))return 'أنثى';return ''}
+function visit(pid){
+  const waiting=db.queue.filter(x=>x.date===today()&&x.st!=='done');
+  openSheet('<h2>🩺 معاينة</h2><div id="v_wait"></div><label>المريض *</label><input id="v_p" list="v_l"><datalist id="v_l">'+db.patients.map(p=>'<option value="'+esc(p.name)+'">').join('')+'</datalist><label>رقم المريض</label><input id="v_mid" placeholder="يُعطى تلقائياً إذا تُرك فارغاً"><label>العمر *</label><input id="v_age" type="number" inputmode="numeric"><small id="v_by"></small><label>الجنس</label><select id="v_sex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select><label>الهاتف (اختياري)</label><input id="v_tel" type="tel"><label>الحساسية (اختياري)</label><input id="v_alg"><div id="v_last"></div><label>سبب الزيارة *</label><input id="v_rs"><label>التشخيص</label><input id="v_dx"><label>الوصفة</label><div id="v_tpl"></div><textarea id="v_meds" rows="6"></textarea><div id="v_dose"></div><div id="v_labbox"></div><label>الأجرة</label><input id="v_fee" type="number" inputmode="numeric" value="'+esc(db.finance.settings.fee||'')+'"><label>المقبوض</label><input id="v_paid" type="number" inputmode="numeric"><div id="v_act"></div>');
+  const p=$('v_p'),m=$('v_meds');
+  $('v_wait').appendChild(chips(waiting.map(x=>pname(x.pid)),n=>{p.value=n;last()}));
+  function last(){
+    const u=find(p.value),r=u&&db.rx.filter(x=>x.pid===u.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+    $('v_last').textContent='';
+    if(u){filled=true;$('v_mid').value=u.mid||'';age.value=u.age??'';sex.value=u.sex||'';tel.value=u.phone||'';alg.value=u.alg||'';year()}
+    const first=u&&db.visits.filter(x=>x.pid===u.id&&x.rs).reverse().sort((a,b)=>(a.date||'').localeCompare(b.date||''))[0];
+    if(first)$('v_last').appendChild(el('p',{textContent:'سبب الزيارة الأولى ('+(first.date||'')+'): '+first.rs}));
+    if(u&&u.alg)$('v_last').appendChild(el('b',{textContent:'⚠️ الحساسية: '+u.alg}));
+    if(r)$('v_last').appendChild(chips(['↻ تكرار آخر وصفة ('+r.date+')'],()=>m.value=r.meds));
+  }
+  const age=$('v_age'),sex=$('v_sex'),tel=$('v_tel'),alg=$('v_alg');
+  const year=()=>$('v_by').textContent=age.value!==''?'مواليد '+(new Date().getFullYear()-age.value)+' تقريباً':'';
+  age.oninput=year;
+  let filled=false,touched=false;sex.onchange=()=>touched=true;
+  p.oninput=()=>{if(!find(p.value)){if(filled){age.value=tel.value=alg.value=sex.value=$('v_mid').value='';filled=false;year()}if(!touched)sex.value=guess(p.value)}last()};
+  p.onchange=last;
+  const labs=el('input',{placeholder:'التحليل المطلوب',hidden:true});
+  $('v_labbox').appendChild(chips(['＋ طلب تحليل'],()=>{labs.hidden=false;labs.focus()}));$('v_labbox').appendChild(labs);
+  if(pid){p.value=pname(pid);last()}
+  window.AY.disBox($('v_rs'));window.AY.disBox($('v_dx'));window.AY.drugBox(m);
+  const tpl=()=>{
+    $('v_tpl').textContent='';db.set=db.set||{};const l=db.set.tpl||[];
+    $('v_tpl').appendChild(chips(l.map(t=>t.name),n=>add(m,l.find(t=>t.name===n).meds,'\n')));
+    $('v_tpl').appendChild(chips(['＋ حفظ كوصفة جاهزة'].concat(l.length?['✕ حذف جاهزة']:[]),b=>{
+      const n=(prompt('اسم الوصفة الجاهزة')||'').trim();if(!n)return;
+      const rest=(db.set.tpl||[]).filter(t=>t.name!==n);
+      if(b[0]==='＋'){if(!m.value.trim())return toast('اكتب الأدوية أولاً');rest.push({name:n,meds:m.value.trim()})}
+      db.set.tpl=rest;save();tpl();
+    }));
+  };tpl();
+  $('v_dose').appendChild(chips(['حبة × 1','حبة × 2','حبة × 3','قبل الأكل','بعد الأكل','عند اللزوم','3 أيام','5 أيام','7 أيام','شهر'],v=>add(m,v,' ')));
+  const text=()=>'الوصفة الطبية — '+today()+'\nالمريض: '+p.value+'\n\n'+m.value;
+  const act=(label,fn)=>$('v_act').appendChild(el('button',{type:'button',className:'full',textContent:label,onclick:fn}));
+  act('💾 حفظ المعاينة',()=>{
+    const name=p.value.trim(),rs=$('v_rs').value.trim(),fee=+$('v_fee').value||0,paid=+$('v_paid').value||0;
+    if(!name||!rs||age.value==='')return toast('اكتب الاسم والعمر وسبب الزيارة');
+    if(fee<0||paid<0||paid>fee)return toast('راجع المبالغ');
+    let u=find(name);const id=uid();
+    if(u&&u.age!=null&&u.age!==''&&Math.abs(u.age-age.value)>2&&!confirm('في مريض بنفس الاسم وعمره '+u.age+'. هو نفسه؟ إذا لا، ألغِ واكتب الاسم الثلاثي.'))return;
+    const num=x=>+String(x||'').replace(/\D/g,'')||0,mid=$('v_mid').value.trim();
+    if(mid&&db.patients.some(x=>x!==u&&String(x.mid)===mid))return toast('رقم المريض مستخدم لمريض آخر');
+    db.n=Math.max(db.n||0,num(mid),...db.patients.map(x=>num(x.mid)));
+    if(!u){u={id:uid(),mid:mid||'P-'+String(++db.n).padStart(4,'0'),name,dob:'',addr:'',chr:'',med:'',ops:'',note:''};db.patients.unshift(u)}
+    if(mid)u.mid=mid;
+    Object.assign(u,{age:+age.value,by:new Date().getFullYear()-age.value,sex:sex.value,phone:tel.value.trim(),alg:alg.value.trim()});
+    const who={pid:u.id,patientName:u.name};
+    db.visits.push({id,...who,date:today(),rs,dx:$('v_dx').value.trim()});
+    if(m.value.trim()){db.rx.push({id:uid(),...who,date:today(),meds:m.value.trim()});window.AY.count(m.value)}
+    if(fee>0){db.finance.visitFees.push({vid:id,...who,date:today(),fee});if(paid>0){db.rn=(db.rn||0)+1;db.finance.pays.unshift({id:uid(),vid:id,...who,date:today(),amt:paid,note:'دفعة عند تسجيل الزيارة',rno:'R-'+String(db.rn).padStart(4,'0')})}}
+    if(labs.value.trim())db.labs.push({id:uid(),...who,date:today(),test:labs.value.trim()});
+    db.queue.filter(x=>x.pid===u.id&&x.date===today()).forEach(x=>x.st='done');
+    save();closeSheet();render();toast('تم الحفظ');
+  });
+  act('واتساب',()=>{
+    if(!m.value.trim())return toast('الوصفة فارغة');
+    let n=tel.value.replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='963'+n.slice(1);
+    window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text()),'_blank');
+  });
+  if(!/Android|iPhone/i.test(navigator.userAgent))act('🖨 طباعة',()=>{paper.textContent=text();print()});
 }
-const panel=(id,label,i,content)=>`<section class="ay-card" id="${id}"><div class="ay-section">${ico(i)}<h3>${label}</h3></div>${content}</section>`;
-function start(id,qlink,draft){if(!isDoctor())return;ctx={id:'',qid:'',stamp:null,exam:draft?.exam||uid(),uid:currentUser.uid,clinic:window.iftClinicId,picking:false,links:[],saving:false};
- const waiting=db.queue.filter(x=>x.date===today()&&x.st!=='done');const when=q=>q.st==='wait'?'ينتظر':'عند الطبيب';
- const patients=panel('ayWho','ملف المريض','user-round',`${waiting.length?'<div class="ay-caption">من قائمة اليوم</div><div id="v_wait" class="ay-tags"></div>':''}<div id="ayCurrent"></div><div id="ayLookup"><label for="v_p">المريض أو رقم الملف *</label><input id="v_p" autocomplete="off" placeholder="ابحث عن ملف أو اكتب اسماً جديداً"><div id="v_found" class="ay-found"></div></div><div class="duet"><div>${inp('v_mid','الرقم التسلسلي','','text','placeholder="تلقائي"')}</div><div>${inp('v_age','العمر *','','number','min="0" max="150"')}<small id="v_by"></small></div></div><div class="duet"><div><label for="v_sex">الجنس</label><select id="v_sex"><option value="">غير محدد</option><option>ذكر</option><option>أنثى</option></select></div><div>${inp('v_tel','الهاتف','','tel','dir="ltr"')}</div></div>${inp('v_alg','الحساسية المسجّلة')}<div id="v_last"></div>`);
- const clinical=panel('ayClinical','سبب الزيارة والتشخيص','stethoscope',`<div class="ay-pair"><div><label for="v_rs">سبب الزيارة *</label><input id="v_rs" placeholder="شكوى المريض بكلماته" autocomplete="off"></div><div><label for="v_dx">التشخيص الطبي</label><input id="v_dx" placeholder="يحدّده الطبيب" autocomplete="off"></div></div><details id="v_details"><summary>العلامات الحيوية والفحص</summary><div class="ay-vitals">${[['bp','الضغط'],['tp','الحرارة'],['pl','النبض'],['wt','الوزن (كغ)'],['ht','الطول (سم)']].map(([k,l])=>`<div>${inp('v_'+k,l)}</div>`).join('')}</div>${inp('v_cc','تفاصيل الشكوى')}${inp('v_ex','الفحص السريري')}${inp('v_tx','الخطة العلاجية')}</details>${inp('v_special','ملاحظات الاختصاص')}`);
- const rx=panel('ayRx','الأدوية والوصفة','pill',`<div id="v_tpl" class="ay-tags"></div><textarea rows="4" id="v_meds" dir="auto" placeholder="أدخل الوصفة أو اختر مستحضراً، ثم حدّد تعليماتك لكل سطر"></textarea><details id="ayShort"><summary>اختصارات الطبيب والقوالب</summary><div id="v_dose" class="ay-tags"></div><div class="ay-tags" id="v_tpl_actions"></div></details><div class="ay-tags" id="v_print"></div>`);
- const bill=panel('ayBill','حساب المعاينة','wallet',`<div class="duet"><div>${inp('v_fee','الأجرة',db.finance.settings.fee??'','number','step="any" min="0"')}</div><div>${inp('v_paid','المقبوض','','number','step="any" min="0"')}</div></div><div id="v_total" class="ay-total"></div><details id="ayReview"><summary>حجز موعد مراجعة</summary><div class="duet"><div>${inp('v_next','التاريخ','','date','min="'+today()+'"')}</div><div>${inp('v_time','الساعة','','time')}</div></div><small>يُفحص التعارض مع مواعيد الطبيب والمريض على الجهاز.</small></details>`);
- openSheet(`<div class="ay-exam" id="ayExam"><div class="ay-title"><div><h2>معاينة جديدة</h2><small>${esc(IFT.nice(today()))}</small></div><div><label class="sr-only" for="v_doc">الطبيب</label><select id="v_doc">${doctors(chief())}</select></div></div><div class="ay-tabs">${[['ayWho','المريض'],['ayClinical','المعاينة'],['ayRx','الوصفة'],['ayBill','الحساب']].map(([id,text])=>`<button type="button" data-to="${id}">${text}</button>`).join('')}</div><div class="ay-grid"><aside>${patients}<div class="ay-desktop-bill"></div></aside><div>${clinical}${rx}<div id="v_labbox"><details class="ay-card"><summary>طلب تحليل</summary>${inp('v_lab','اسم التحليل المطلوب')}</details></div><div class="ay-mobile-bill">${bill}</div></div></div><footer class="ay-foot" id="v_act"><span id="v_draft">لا تُحفظ الزيارة قبل التأكيد</span><div class="ay-commands">${btn('تجاهل','AY.discard()','','sm alt')}${btn('إغلاق','AY.leave()','','sm alt')}${btn('حفظ المعاينة','AY.finish()','check','ay-save')}</div></footer></div>`);
- const mq=matchMedia('(min-width:880px)');const fit=()=>{if(mine())document.querySelector(mq.matches?'.ay-desktop-bill':'.ay-mobile-bill').append($('ayBill'))};fit();if(AY.unfit)AY.unfit();mq.addEventListener?.('change',fit);AY.unfit=()=>mq.removeEventListener?.('change',fit);
- for(const b of document.querySelectorAll('#ayExam [data-to]'))b.onclick=()=>{for(const x of document.querySelectorAll('#ayExam [data-to]'))x.classList.toggle('tabbed',b===x);$(b.dataset.to).scrollIntoView({block:'start'})};
- for(const x of waiting){const pt=db.patients.find(z=>z.id===x.pid);if(pt)$('v_wait').append(action(pt.name+' · '+(pt.mid||pt.id)+' · '+when(x),()=>selectPatient(pt.id,x.id,true),'ay-chip'))}
- $('v_p').oninput=lookup;$('v_age').oninput=years;$('v_doc').onchange=()=>{special();tpl();memo()};$('v_alg').addEventListener('input',warnAllergy);
- ['v_fee','v_paid'].forEach(k=>$(k).oninput=total);AY.disBox($('v_rs'));AY.disBox($('v_dx'));AY.drugBox($('v_meds'));
- $('v_dose').append(...shortcuts.map(x=>action(x,()=>{if(!val('v_meds'))return toast('أدخل اسم المستحضر أولاً');put($('v_meds'),x,' ');$('v_meds').focus()},'ay-chip')));
- $('v_print').append(action('طباعة الوصفة',()=>output('print')),action('واتساب بعد الموافقة',()=>output('share')));
- if(id)selectPatient(id,qlink);if(draft){for(const k of ID)if($(k))$(k).value=draft.values[k]??'';ctx.explicit=draft.explicit||'';ctx.stamp=draft.stamp;ctx.links=draft.links||[];if(val('v_lab'))$('v_lab').closest('details').open=true;if(val('v_next'))$('ayReview').open=true;for(const k of ['v_rs','v_dx'])$(k).dispatchEvent(new Event('input'));$('v_draft').textContent='استُعيدت المسودة • راجعها قبل الحفظ';warnAllergy()}
- years();total();special();tpl();$('ayExam').addEventListener('input',e=>{if(ID.includes(e.target.id))memo()});$('ayExam').addEventListener('change',e=>{if(ID.includes(e.target.id))memo()});$('sheetBody').scrollTop=0;
-}
-function lookup(){const q=sKey(val('v_p')),el=$('v_found');el.replaceChildren();if(!q)return;ctx.explicit=null;const hits=db.patients.filter(p=>[p.name,p.mid,p.phone].some(x=>sKey(x).includes(q)));for(const p of hits.slice(0,18)){el.append(action(p.name+' • '+(p.mid||p.id)+' • '+(p.age??'—')+' سنة',()=>selectPatient(p.id,'',true),'ay-hit'))}if(!hits.length)el.append(node('small','', 'سيُنشأ ملف جديد عند الحفظ.'));else el.append(action('مريض جديد بنفس الاسم',()=>{if(confirm('إنشاء ملف مستقل دون ربطه بأي ملف موجود؟')){ctx.explicit=val('v_p');memo();el.replaceChildren(node('small','', 'ملف جديد مستقل'))}},'ay-soft'))}
-function years(){$('v_by').textContent=val('v_age')!==''?'مواليد '+(new Date().getFullYear()-Number(val('v_age')))+' تقريباً':''}
-function total(){const rem=+val('v_fee')- +val('v_paid');$('v_total').textContent=rem<0?'المقبوض أكبر من الأجرة':'المتبقي: '+fmt(rem)+' '+cur()}
-function special(){const d=findDoc(val('v_doc'));$('v_special').previousElementSibling.textContent=d?.custom||suggestions[d?.specialty]||'ملاحظات الاختصاص'}
-function warnAllergy(){let e=$('v_alert');if(!e){e=node('div','ay-alert');$('v_last').prepend(e)}e.hidden=!val('v_alg');e.textContent='الحساسية: '+val('v_alg')}
-function selectPatient(id,qid,asked=false){const p=db.patients.find(p=>p.id===id);if(!p)return toast('ملف غير متاح');if(asked&&ctx.id===id)return;
- if(asked&&(ctx.id||ID.some(k=>!['v_p','v_doc','v_fee'].includes(k)&&val(k)))){if(!confirm('فتح الملف المحدد وبدء معاينة فارغة له؟ لن تنتقل أي بيانات من المسودة الحالية.'))return;wipeDraft();start(id,qid);return}
- ctx.picking=true;ctx.id=p.id;ctx.stamp=JSON.stringify(p);ctx.explicit=null;$('ayLookup').hidden=true;$('ayCurrent').replaceChildren(node('b','',p.name+'  ·  '+(p.mid||p.id)),action('تغيير',()=>{if(confirm('بدء مسودة جديدة فارغة؟')){wipeDraft();start()}},'ay-soft'));
- for(const [id,v] of Object.entries({v_p:p.name,v_mid:p.mid,v_age:p.age,v_sex:p.sex,v_tel:p.phone,v_alg:p.alg}))$(id).value=v??'';
- const q=db.queue.find(x=>x.id===qid&&x.pid===p.id&&x.date===today()&&x.st!=='done')||db.queue.findLast(x=>x.pid===id&&x.date===today()&&x.st!=='done');ctx.qid=q?.id;if(q){$('v_doc').value=docId(q);for(const k of ['rs','bp','tp','pl','wt','ht'])$('v_'+k).value=q.v?.[k]??'';if(q.v)$('v_details').open=true}
- const last=$('v_last');last.replaceChildren();warnAllergy();for(const [t,v]of [['الحالات المزمنة',p.chr],['الأدوية المستمرة',p.med]])if(v)last.append(node('p','',t+': '+v));const rows=db.visits.filter(x=>x.pid===id).sort((a,b)=>String(b.date).localeCompare(String(a.date))),first=rows.filter(r=>r.rs).at(-1);if(first)last.append(node('p','ay-first','سبب الزيارة الأولى ('+first.date+'): '+first.rs));if(rows.length){const section=node('details');section.append(node('summary','',`سجل الزيارات (${rows.length})`));for(const r of rows){const el=node('div','ay-previous');el.append(node('small','',r.date+' · '+doc(r).name),node('b','',r.rs||'زيارة'));if(r.dx)el.append(node('span','',r.dx));if(r.tx)el.append(node('span','',r.tx));section.append(el)}last.append(section)}
- const lastRx=db.rx.filter(x=>x.pid===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];if(lastRx)last.append(action('نسخ آخر وصفة للمراجعة · '+lastRx.date,()=>{if(confirm('نسخ الوصفة السابقة إلى المسودة بدل النص الحالي؟ راجعها قبل الحفظ.')){$('v_meds').value=rxText(lastRx);$('v_meds').dispatchEvent(new Event('input',{bubbles:true}));$('v_meds').focus()}},'ay-soft'));
- years();special();tpl();ctx.picking=false;if(asked)memo()
-}
-function rxText(t){return [t.meds,t.dur?'المدة: '+t.dur:'',t.use?'الاستخدام: '+t.use:'',t.ins].filter(Boolean).join('\n')}
-function tpl(){const el=$('v_tpl');el.replaceChildren();const legacy=arr('tpl'),mine=opt().templates.filter(t=>t.doc===val('v_doc'));for(const t of [...legacy,...mine])el.append(action(t.name,()=>put($('v_meds'),rxText(t),'\n'),'ay-chip'));const a=$('v_tpl_actions');a.replaceChildren(action('＋ حفظ كوصفة جاهزة',()=>{const meds=val('v_meds');if(!meds)return toast('اكتب الوصفة أولاً');const name=txPrompt('اسم القالب المشترك للعيادة');if(!name)return;if(legacy.some(t=>t.name===name)&&!confirm('تحديث القالب المشترك الحالي؟'))return;if(protect(()=>db.set.tpl=[...legacy.filter(t=>t.name!==name),{name,meds}])){tpl();toast('تم حفظ القالب')}},'ay-soft'));if(legacy.length)a.append(action('إزالة قالب مشترك',()=>{const name=txPrompt('اسم القالب المشترك المراد إزالته');if(!legacy.some(t=>t.name===name))return;if(confirm('إزالة القالب «'+name+'»؟ لا تتغير الوصفات المحفوظة.')&&protect(()=>db.set.tpl=legacy.filter(x=>x.name!==name)))tpl()},'ay-soft'))}
-const txPrompt=t=>(prompt(t)||'').trim();
-function output(mode){if(!mine())return;const name=val('v_p'),meds=val('v_meds');if(!name||!meds)return toast('أكمل الاسم والوصفة');const text=[db.set.clinic||'عيادتي',findDoc(val('v_doc'))?.name,'وصفة طبية • '+today(),'المريض: '+name,'',meds].join('\n');if(mode==='print'){let paper=$('printRx');if(!paper){paper=node('div');paper.id='printRx';document.body.append(paper)}paper.textContent=text;paper.classList.add('printActive');window.onafterprint=()=>{paper.classList.remove('printActive');paper.textContent=''};window.print();return}
- if(window.iftDemo)return toast('هذه نسخة تجريبية. لم يتم فتح واتساب.');let tel=val('v_tel').replace(/[٠-٩۰-۹]/g,x=>String(x.charCodeAt(0)&15)).replace(/[ ().+-]/g,'');if(tel.startsWith('00'))tel=tel.slice(2);else if(tel.startsWith('0'))tel='963'+tel.slice(1);if(!/^[1-9]\d{7,14}$/.test(tel))return toast('راجع رقم واتساب الدولي');if(confirm('فتح واتساب للرقم +'+tel+'؟ سيُشارك الاسم ونص الوصفة مع واتساب. تأكد من إذن المريض وصحة الرقم ومراجعة الوصفة قبل المتابعة.'))window.open('https://wa.me/'+tel+'?text='+encodeURIComponent(text),'_blank','noopener,noreferrer')}
-function leave(){if(!mine())return;memo();if(!getDraft()&&!confirm('تعذر حفظ المسودة. هل تريد الإغلاق؟'))return;closeSheet();render()}
-function discard(){if(!mine())return;if(confirm('هل تريد تجاهل هذه المسودة فقط؟ لن تُحذف أي زيارة محفوظة.')){wipeDraft();closeSheet();render()}}
-function finish(){if(!mine()||ctx.saving)return;const data=k=>val('v_'+k),fee=+data('fee'),paid=+data('paid'),name=data('p'),rs=data('rs'),age=+data('age'),doc=data('doc'),mid=data('mid'),dx=data('dx'),meds=data('meds');
- const fail=(m,k)=>{toast(m);if(k){const el=$('v_'+k);let details=el?.closest('details');if(details)details.open=true;el?.focus()}};
- if(!name)return fail('اختر ملفاً أو اكتب اسم المريض','p');if(!data('age')||age<0||age>150||!Number.isInteger(age))return fail('راجع العمر بالسنوات','age');if(!rs)return fail('أدخل سبب الزيارة','rs');if(!findDoc(doc)||findDoc(doc).inactive)return fail('اختر طبيباً نشطاً','doc');if(fee<0||paid<0||paid>fee||!isFinite(fee+paid)||$('v_fee').validity.badInput||$('v_paid').validity.badInput)return fail('راجع الأجرة والمقبوض','fee');
- if(db.visits.some(v=>v.id===ctx.exam))return fail('تم حفظ هذه المعاينة سابقاً');let p=db.patients.find(x=>x.id===ctx.id);if(ctx.id&&(!p||ctx.stamp!==JSON.stringify(p)))return fail('تغيّر ملف المريض أثناء المعاينة. راجع الملف قبل الحفظ.');if(!p&&(!/\p{L}/u.test(name)))return fail('أدخل اسم المريض أو اختر ملفّه','p');if(!p&&db.patients.some(x=>sKey(x.name)===sKey(name)||sKey(x.mid)===sKey(name)||sKey(x.phone)===sKey(name))&&ctx.explicit!==name){lookup();return fail('حدّد المريض برقم ملفه، أو اختر إنشاء ملف مستقل','p')}
- if(mid&&db.patients.some(x=>x!==p&&sKey(x.mid)===sKey(mid)))return fail('رقم المريض مستخدم لمريض آخر','mid');if(p&&Math.abs((p.age??age)-age)>2&&!confirm('تغيّر عمر المريض بأكثر من سنتين. هل تحقّقت من الملف والعمر؟'))return;
- const pid=p?.id||uid(),date=today(),id=ctx.exam,who={pid,patientName:name,doc},next=data('next'),time=data('time');let appt=null;
- if(next||time){if(!next||!time||next<date||new Date(next+'T'+time).getTime()<=Date.now())return fail('أدخل تاريخ ووقت المراجعة في المستقبل','next');const duration=+findDoc(doc).duration||30;if(60* +time.split(':')[0]+ +time.split(':')[1]+duration>1440)return fail('الموعد يتجاوز اليوم','time');appt={id:uid(),pid,name,date:next,time,doc,duration,phone:data('tel'),note:'مراجعة',st:'up'};if(db.appts.some(a=>IFT.intersects(a,appt)))return fail('موعد المراجعة يتعارض مع موعد آخر','time')}
- const before=JSON.stringify(db);ctx.saving=true;try{
- const toNumber=x=>Number(String(x||'').replace(/\D/g,''))||0;db.n=db.patients.reduce((n,x)=>Math.max(n,toNumber(x.mid)),Math.max(+db.n||0,toNumber(mid)));
- if(!p){p={id:pid,name,mid:mid||'P-'+String(++db.n).padStart(4,'0'),dob:'',addr:'',chr:'',med:'',ops:'',note:''};db.patients.unshift(p)}
- if(mid)p.mid=mid;Object.assign(p,{age,by:new Date().getFullYear()-age,sex:data('sex'),phone:data('tel'),alg:data('alg')});
- const v={id,...who,date,rs,dx,specialLabel:$('v_special').previousElementSibling.textContent,specialText:data('special')};for(const k of ['bp','tp','pl','wt','ht','cc','ex','tx'])v[k]=data(k);db.visits.unshift(v);
- if(meds){db.rx.unshift({id:uid(),...who,vid:id,date,meds});AY.count(meds)}
- if(data('lab'))db.labs.unshift({id:uid(),...who,vid:id,date,test:data('lab')});
- if(fee){db.finance.visitFees.push({vid:id,...who,date,fee});if(paid){db.rn=(db.rn||0)+1;db.finance.pays.unshift({id:uid(),vid:id,...who,date,amt:paid,note:'دفعة عند تسجيل الزيارة',rno:'R-'+String(db.rn).padStart(4,'0')})}}
- if(appt)db.appts.push(appt);const q=db.queue.find(z=>z.id===ctx.qid&&z.pid===pid&&z.date===date&&z.st!=='done');if(q)q.st='done';if(save()===false)throw Error('storage')
- }catch{for(const k of Object.keys(db))delete db[k];Object.assign(db,JSON.parse(before));ctx.saving=false;return fail('تعذّر حفظ المعاينة. احتفظ بالمسودة وراجع مساحة الجهاز.')}
- wipeDraft();ctx=null;closeSheet();render();toast('حُفظت المعاينة'+(fee?' · المتبقي '+fmt(fee-paid)+' '+cur():''))
-}
-function syncInfo(){const e=$('aySync');if(e)e.textContent=window.IFTsync?.status()||'المزامنة غير متاحة'}
-function enhance(){if(!currentUser||!userRole)return;if(!window.iftDemo){const note=node('div','ay-sync');note.id='aySync';$('app').prepend(note);syncInfo()}
- if(!isDoctor())return;
- const make=(pid,qid,label='معاينة جديدة',cls='ay-new')=>{let b=action(label,()=>entry(pid,qid),cls);b.insertAdjacentHTML('afterbegin',ico('stethoscope'));return b};
- const v=make();v.id='vbtn';$('drawer').querySelector('.brand')?.after(v);if(tab==='home'){
-  const hero=document.querySelector('.hero .tools');hero?.querySelector('.sun')?.classList.replace('sun','clear');hero?.prepend(make('',null,getDraft()?'استكمال المعاينة':'معاينة جديدة','sun'));
-  const recent=node('div','panel ay-recent');recent.innerHTML='<div class="ph"><b>آخر المعاينات</b><small>فتح معاينة متابعة</small></div>';const inner=node('div','pb');const visits=db.visits.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,8);for(const row of visits){const b=action('',()=>row.pid?entry(row.pid):secView('visits',row.id),'lineitem');b.append(node('b','',row.pid?pname(row.pid):row.patientName),node('span','',row.dx||row.rs),node('small','',row.date));inner.append(b)}if(!visits.length)inner.append(node('small','','لم تسجّل معاينة بعد.'));recent.append(inner);$('app').querySelector('.foot')?.before(recent)
- }
- if(tab==='queue'){const rows=db.queue.filter(x=>x.date===today());document.querySelectorAll('#app .card').forEach((c,i)=>{const q=rows[i];if(q&&q.st!=='done')c.querySelector('.acts')?.prepend(make(q.pid,q.id,'معاينة','sm ay-inline'))})}
- if(tab==='visits')$('app').querySelector('.main-btn')?.before(make('',null,'معاينة متكاملة','main-btn ay-inline'));
- const nav=$('miniNav');nav.querySelectorAll('.it')[1]?.after(make('',null,'معاينة','it ay-mobile'));
-}
-const prevRender=window.render;window.render=function(){prevRender();enhance()};const prevPatient=window.pDetail;window.pDetail=function(id){prevPatient(id);if(isDoctor()&&$('sheetBody').querySelector('.det')){const b=action('معاينة جديدة لهذا المريض',()=>entry(id),'full ay-inline');$('sheetBody').querySelector('h2')?.after(b)}};
-window.addEventListener('ift-sync',syncInfo);Object.assign(AY,{visit:entry,finish,discard,leave});
+window.AY.visit=visit;
+const btn=el('button',{id:'vbtn',textContent:'🩺 معاينة',hidden:true,onclick:()=>visit()});document.body.appendChild(btn);
+setInterval(()=>btn.hidden=!(userRole==='doctor'&&$('app').style.display!=='none'&&tab==='home'?false:userRole==='doctor'&&$('app').style.display!=='none'),700);
+const oldHome=window.home,oldRender=window.render;
+window.home=function(){
+  if(userRole!=='doctor')return oldHome();
+  const td=today(),seen=db.visits.filter(v=>v.date===td).length,w=db.queue.filter(x=>x.date===td&&x.st==='wait').length,
+  inc=((db.finance||{}).pays||[]).filter(x=>x.date===td).reduce((a,x)=>a+(+x.amt||0),0),
+  rows=db.visits.slice(-8).reverse().map(v=>'<tr style="cursor:pointer" onclick="AY.visit(\''+v.pid+'\')"><td>'+esc(v.patientName||pname(v.pid))+'</td><td>'+esc(v.dx||v.rs)+'</td><td>'+esc((v.date||'').slice(5))+'</td></tr>').join('');
+  return '<h2 class="pt">'+(new Date().getHours()<12?'صباح الخير':'مساء الخير')+' دكتور 👋</h2><p class="sub">'+new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})+'</p><button class="hero" onclick="AY.visit()"><span style="font-size:28px">🩺</span>معاينة جديدة</button><div class="grid g3"><div class="stat"><span>معاينات اليوم</span><b>'+seen+'</b></div><div class="stat"><span>بانتظار الطبيب</span><b>'+w+'</b></div><div class="stat"><span>مقبوضات اليوم</span><b>'+inc+'</b></div></div><div class="panel"><div class="ph"><b>آخر المعاينات</b></div>'+(rows?'<table><tr><th>المريض</th><th>التشخيص</th><th>التاريخ</th></tr>'+rows+'</table>':'<div class="empty">لا توجد معاينات بعد.</div>')+'</div>';
+};
+const MORE={doctor:['queue','appts','visits','rx','exp','rep'],nurse:['appts','visits','rx']};
+window.render=function(){
+  oldRender();
+  const d=$('drawer');if(!d.firstChild)return;
+  d.querySelectorAll('.grp').forEach(x=>x.remove());
+  const more=el('div',{hidden:true}),ids=MORE[userRole]||[];
+  d.querySelectorAll('button.it').forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/go\('(\w+)'\)/);if(m&&ids.includes(m[1])){more.appendChild(b);if(m[1]===tab)more.hidden=false}});
+  const tg=el('button',{type:'button',className:'it',innerHTML:'<span>⋯</span>المزيد',onclick:()=>more.hidden=!more.hidden});
+  d.append(tg,more);
+  if(userRole==='doctor')d.children[0].after(el('button',{type:'button',className:'it',innerHTML:'<span>🩺</span>معاينة جديدة',onclick:()=>{menu(0);visit()}}));
+};
 })();
